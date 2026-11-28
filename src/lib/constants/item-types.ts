@@ -37,3 +37,13 @@ export const ITEM_TYPE_TEXT_COLORS: Record<ItemTypeName, string> = {
   image: "text-image",
   link: "text-link",
 };
+
+export const ITEM_TYPE_BORDER_COLORS: Record<ItemTypeName, string> = {
+  snippet: "border-l-snippet",
+  prompt: "border-l-prompt",
+  command: "border-l-command",
+  note: "border-l-note",
+  file: "border-l-file",
+  image: "border-l-image",
+  link: "border-l-link",
+};

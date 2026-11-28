@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { Star } from "lucide-react";
+
+import {
+  ITEM_TYPE_BORDER_COLORS,
+  ITEM_TYPE_ICONS,
+  ITEM_TYPE_TEXT_COLORS,
+} from "@/lib/constants/item-types";
+import { getTypeName, type DashboardCollection } from "@/lib/dashboard";
+import { cn } from "@/lib/utils";
+
+interface CollectionCardProps {
+  collection: DashboardCollection;
+}
+
+export default function CollectionCard({ collection }: CollectionCardProps) {
+  const typeNames = collection.typeIds.map(getTypeName);
+
+  return (
+    <Link
+      href={`/collections/${collection.id}`}
+      className={cn(
+        "block rounded-xl border border-l-2 bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg",
+        ITEM_TYPE_BORDER_COLORS[typeNames[0]],
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <h3 className="truncate font-medium">{collection.name}</h3>
+        {collection.isFavorite && (
+          <Star
+            aria-label="Favorite"
+            className="size-3.5 shrink-0 fill-yellow-400 text-yellow-400"
+          />
+        )}
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {collection.itemCount} items
+      </p>
+      <p className="mt-3 line-clamp-1 text-sm text-muted-foreground">
+        {collection.description}
+      </p>
+      <div className="mt-3 flex gap-2">
+        {typeNames.map((name) => {
+          const Icon = ITEM_TYPE_ICONS[name];
+          return (
+            <Icon
+              key={name}
+              aria-hidden
+              className={cn("size-4", ITEM_TYPE_TEXT_COLORS[name])}
+            />
+          );
+        })}
+      </div>
+    </Link>
+  );
+}

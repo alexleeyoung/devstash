@@ -6,23 +6,13 @@ import {
   ITEM_TYPE_TEXT_COLORS,
   type ItemTypeName,
 } from "@/lib/constants/item-types";
-import {
-  mockCollections,
-  mockItems,
-  mockItemTypes,
-  mockUser,
-} from "@/lib/mock-data";
+import { getLastActivity } from "@/lib/dashboard";
+import { mockCollections, mockItemTypes, mockUser } from "@/lib/mock-data";
 
 const RECENT_COLLECTIONS_LIMIT = 5;
 
 const rowClass =
   "flex items-center gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
-
-function getLastActivity(collectionId: string) {
-  return mockItems
-    .filter((item) => item.collectionIds.includes(collectionId))
-    .reduce((latest, item) => Math.max(latest, Date.parse(item.updatedAt)), 0);
-}
 
 function getInitials(name: string) {
   return name
