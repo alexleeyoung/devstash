@@ -2,15 +2,17 @@ import { Layers, Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import SidebarToggle from "@/components/layout/SidebarToggle";
 
 export default function TopBar() {
   return (
-    <header className="flex h-14 shrink-0 items-center gap-4 border-b px-4">
-      <div className="flex w-56 items-center gap-2">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-2 sm:gap-4 sm:px-4">
+      <SidebarToggle />
+      <div className="flex shrink-0 items-center gap-2 lg:w-48">
         <div className="flex size-8 items-center justify-center rounded-lg bg-linear-to-br from-indigo-500 to-violet-600 text-white">
           <Layers className="size-4" />
         </div>
-        <span className="text-lg font-semibold">DevStash</span>
+        <span className="hidden text-lg font-semibold sm:inline">DevStash</span>
       </div>
 
       <div className="relative w-full max-w-md">

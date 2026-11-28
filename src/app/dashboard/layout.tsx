@@ -1,17 +1,22 @@
+import Sidebar from "@/components/layout/Sidebar";
+import SidebarContent from "@/components/layout/SidebarContent";
+import { SidebarProvider } from "@/components/layout/SidebarContext";
 import TopBar from "@/components/layout/TopBar";
 
 export default function DashboardLayout({
   children,
 }: LayoutProps<"/dashboard">) {
   return (
-    <div className="flex h-screen flex-col">
-      <TopBar />
-      <div className="flex min-h-0 flex-1">
-        <aside className="w-64 shrink-0 overflow-y-auto border-r p-4">
-          <h2 className="text-lg font-semibold">Sidebar</h2>
-        </aside>
-        <main className="flex-1 overflow-y-auto p-6">{children}</main>
+    <SidebarProvider>
+      <div className="flex h-screen flex-col">
+        <TopBar />
+        <div className="flex min-h-0 flex-1">
+          <Sidebar>
+            <SidebarContent />
+          </Sidebar>
+          <main className="flex-1 overflow-y-auto p-6">{children}</main>
+        </div>
       </div>
-    </div>
+    </SidebarProvider>
   );
 }
