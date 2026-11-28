@@ -1,0 +1,37 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.md
+
+## Project
+
+DevStash — a Next.js 16 (App Router) app with React 19, TypeScript (strict) and Tailwind CSS v4. Currently a minimal starting point: `src/app/page.tsx` renders a single `<h1>devstash</h1>`.
+
+## Commands
+
+- `npm run dev` — dev server at http://localhost:3000
+- `npm run build` — production build (also type-checks)
+- `npm run start` — serve the production build
+- `npm run lint` — ESLint (flat config, `eslint-config-next` core-web-vitals + typescript)
+
+No test framework is set up yet.
+
+## Next.js version caveats
+
+This Next.js version differs from older training data (see AGENTS.md). Before writing Next.js code, check the bundled docs in `node_modules/next/dist/docs/` (`01-app/` for the App Router). Notable things already in this repo:
+
+- `next.config.ts` enables `cacheComponents` and `partialPrefetching` — data fetching and caching follow the Cache Components model, not the older `fetch`-cache / route segment config defaults.
+- Layouts and pages use the global generated types `LayoutProps<"/">` / `PageProps<...>` (from `.next/types`) instead of hand-written prop types.
+
+## Styling
+
+- Tailwind v4 is wired through Turbopack: `next.config.ts` runs `*.css` through the `@tailwindcss/turbopack` loader. There is **no** `postcss.config` or `tailwind.config` file — don't add one; configure theme tokens in CSS with `@theme`.
+- `src/app/globals.css` contains only `@import "tailwindcss";` (starter theme variables were removed).
+- `src/app/layout.tsx` still loads Geist / Geist Mono via `next/font` and sets the default "Create Next App" metadata; the font CSS variables are no longer mapped into the Tailwind theme.
+
+## Structure
+
+- `src/app/` — App Router routes (`layout.tsx`, `page.tsx`, `globals.css`)
+- `public/` — static assets (currently empty)
+- Import alias: `@/*` → `src/*`
