@@ -8,6 +8,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 DevStash — a Next.js 16 (App Router) app with React 19, TypeScript (strict) and Tailwind CSS v4. Currently a minimal starting point: `src/app/page.tsx` renders a single `<h1>devstash</h1>`.
 
+## context files
+
+read the following to get the full context of the project
+
+- @context/project-overview.md
+- @context/coding-standards.md
+- @context/ai-interaction.md
+- @context/current-feature.md
+
 ## Commands
 
 - `npm run dev` — dev server at http://localhost:3000
