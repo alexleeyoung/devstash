@@ -1,25 +1,16 @@
-# Current Feature: Add Pro Badge to Sidebar
+# Current Feature 
 <!-- Feature Name and Short Description-->
-Show a PRO badge next to the File and Image item types in the sidebar.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
-In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
-- Add a PRO badge to the File and Image item type rows in the sidebar Types section
-- Use the shadcn/ui Badge component
-- Keep the badge clean and subtle
-- Show the text as "PRO" in all uppercase
 
 ## Notes 
 
 <!-- Any Extra Notes-->
-- Spec: `context/features/add-pro-badge-side.md`
-- File and Image are the Pro-only types (see the project overview). The badge only labels them; Pro gating is not part of this feature.
-- The Badge component isn't installed yet. Add it with the shadcn CLI (`base-nova` style), keeping the Tailwind v4 CSS-only config.
 
 
 ## history 
@@ -35,3 +26,4 @@ In Progress
 - **Dashboard Collections** (completed) — Per `context/features/dashboard-collections-spec.md`, the dashboard Collections grid now reads from Neon via Prisma instead of mock data. New `src/lib/db/collections.ts`: `getRecentCollections()` loads the demo user's collections (`DEMO_USER_EMAIL`, no auth yet) with their items' types in one query, computes item count, type names ordered by usage (the most-used type sets the card's left border color) and last activity, sorts by newest item and keeps 6; `getCollectionStats()` counts collections and favorite collections. Both call `await connection()`, because with `cacheComponents` the Neon driver otherwise breaks prerendering. New async `RecentCollections` component and an async `StatsCards`, each inside `<Suspense>` with a skeleton fallback; `/dashboard` is now a partial prerender. `CollectionCard` uses the new `CollectionSummary` type with the same design (plus "1 item" singular). Removed the mock collection helpers from `lib/dashboard.ts` (`getDashboardStats` → `getItemStats`, items only). Still on mock data: the sidebar, the Items / Favorite items stats, and Pinned / Recent Items.
 - **Dashboard Items** (completed) — Per `context/features/dashboard-items-spec.md`, the dashboard Pinned and Recent Items sections and the Items / Favorite items stats now read from Neon via Prisma, so the main area has no mock data left. New `src/lib/db/items.ts`: `getPinnedItems()`, `getRecentItems()` (newest 10) and `getItemStats()` for the demo user, each list loading its item type and tag names in one query, with `await connection()` like the collections helpers. New `DashboardItems.tsx` with async `PinnedItems` (renders nothing when no items are pinned, `<Suspense fallback={null}>` so there's no flash) and `RecentItems` (skeleton fallback, "No items yet." empty state). `ItemCard` uses the new `ItemSummary` type with the same design (type icon tile and left border from the item type, pin / favorite markers, description, tags, UTC date). `StatsCards` loads item and collection stats in parallel. `lib/dashboard.ts` now only keeps `getLastActivity` for the sidebar, which is still on mock data. Verified on the production server with the seed data (Pinned hidden) and with one item temporarily pinned, favorited and tagged (Pinned shown, markers, tag and Favorite items = 1), then reverted. Seeded items share almost the same `updatedAt`, so their order can vary between loads.
 - **Stats & Sidebar** (completed) — Per `context/features/stats-sidebar-spec.md`, the sidebar Types and Collections sections now read from Neon via Prisma (the 4 main-area stats were already real since Dashboard Items). New `getItemTypesWithCounts()` in `src/lib/db/items.ts` returns the system types in `ITEM_TYPE_NAMES` order with the demo user's item counts (filtered `_count`, one query; 0-count types still show); type rows keep their colored Lucide icons and link to the plural `/items/{type}s`. In `src/lib/db/collections.ts` the collections query is now a shared `getCollectionSummaries` wrapped in React `cache()`, so the dashboard grid (`getRecentCollections`) and the new `getSidebarCollections()` (all favorites + 5 most recently active non-favorites) run it once per request. Sidebar Favorites keep the folder icon and yellow star (group hidden when empty); Recent rows show a circle colored by the collection's most-used item type (new `ITEM_TYPE_BG_COLORS`) in place of the folder icon, with the item count on the right; a "View all collections" link to `/collections` sits under the list. Types and Collections each stream inside `<Suspense>` with row skeletons. Removed `src/lib/dashboard.ts` and the mock items/collections/types; `mock-data.ts` now only holds `mockUser`, which the sidebar user area still uses until auth. A dev-server "cache is not defined" error came from Turbopack compiling `collections.ts` between two edits, not from the final code. Verified on the production server with the seed data and with DevOps temporarily favorited (moved to Favorites with a star, Favorite collections = 1), then reverted.
+- **Add Pro Badge to Sidebar** (completed) — Per `context/features/add-pro-badge-side.md`, the File and Image rows in the sidebar Types section now show a subtle "PRO" badge after the type name. Added the shadcn/ui Badge component (`src/components/ui/badge.tsx`, `base-nova`, via the CLI; imports `cn` from the `cn` package like the other UI components). In `SidebarContent.tsx` a typed `PRO_TYPES` constant (`file`, `image`) decides which rows get an outline `Badge` (`h-4`, `text-[10px]`, muted text); the item count stays on the right. Label only — no Pro gating yet. Build and lint pass.
