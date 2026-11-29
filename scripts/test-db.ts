@@ -3,6 +3,8 @@ import "dotenv/config";
 
 import { prisma } from "@/lib/prisma";
 
+import { DEMO_USER, SEED_COLLECTIONS } from "../prisma/seed-data";
+
 const EXPECTED_SYSTEM_TYPES = 7;
 const TEST_EMAIL = `db-test-${Date.now()}@devstash.test`;
 
@@ -40,6 +42,47 @@ async function checkSystemTypes() {
     `${EXPECTED_SYSTEM_TYPES} system item types are seeded`,
     types.length === EXPECTED_SYSTEM_TYPES,
     types.map((t) => t.name).join(", "),
+  );
+}
+
+// Fetches the demo user's collections and items and compares them with
+// prisma/seed-data.ts.
+async function checkDemoData() {
+  const user = await prisma.user.findUnique({
+    where: { email: DEMO_USER.email },
+    include: {
+      collections: {
+        orderBy: { name: "asc" },
+        include: {
+          items: {
+            orderBy: { item: { title: "asc" } },
+            include: { item: { include: { itemType: true } } },
+          },
+        },
+      },
+    },
+  });
+  if (!user) {
+    check("Demo user exists", false, "run npm run db:seed");
+    return;
+  }
+  check("Demo user exists", true, `${user.name} <${user.email}>`);
+
+  for (const collection of user.collections) {
+    console.log(`\n  ${collection.name} — ${collection.description ?? ""}`);
+    for (const { item } of collection.items) {
+      const value = item.url ?? item.content?.split("\n")[0] ?? "";
+      console.log(`    [${item.itemType.name}] ${item.title}: ${value}`);
+    }
+  }
+  console.log();
+
+  const expected = SEED_COLLECTIONS.map((c) => `${c.name}:${c.items.length}`).sort();
+  const actual = user.collections.map((c) => `${c.name}:${c.items.length}`).sort();
+  check(
+    "Demo collections and item counts match seed data",
+    JSON.stringify(expected) === JSON.stringify(actual),
+    actual.join(", "),
   );
 }
 
@@ -101,6 +144,7 @@ async function main() {
     await checkConnection();
     await checkTables();
     await checkSystemTypes();
+    await checkDemoData();
     await checkCascadeDelete();
   } catch (error) {
     failures++;
