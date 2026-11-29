@@ -1,17 +1,43 @@
-# Current Feature 
+# Current Feature: Auth Phase 2 — Email/Password Credentials Provider
 <!-- Feature Name and Short Description-->
 
+Add a Credentials provider for email/password sign-in, plus a registration API route. Spec: `context/features/auth-phase-2-spec.md`.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
+- Hash passwords with `bcryptjs` (already installed)
+- `password` field on `User` — already in the schema (`String?`), so no migration needed
+- `src/auth.config.ts`: add a Credentials provider placeholder with `authorize: () => null` (keeps the proxy free of bcrypt and Prisma)
+- `src/auth.ts`: override the Credentials provider with real validation (look up the user by email, `bcrypt.compare` against the stored hash)
+- `POST /api/auth/register` (`src/app/api/auth/register/route.ts`):
+  - Accept `name`, `email`, `password`, `confirmPassword`
+  - Validate that the passwords match
+  - Reject an email that already exists
+  - Hash the password with bcryptjs and create the user
+  - Return a success / error JSON response
+- Testing:
+  - Register via curl (`{"name":"Test","email":"test@test.com","password":"password123","confirmPassword":"password123"}`)
+  - Sign in with email/password at `/api/auth/signin` → redirected to `/dashboard`
+  - GitHub OAuth still works
+
 ## Notes 
 
 <!-- Any Extra Notes-->
+
+- Reference: https://authjs.dev/getting-started/authentication/credentials
+- Credentials sign-in only works with JWT sessions, which Phase 1 already uses.
+- `/api/auth/register` sits next to the `[...nextauth]` catch-all; the static route takes precedence over the catch-all.
+- The coding standards require Zod for input validation, but Zod isn't installed yet; adding it is the expected way to validate the register body.
+- Hash with 12 rounds to match the seed (`prisma/seed.ts`).
+- Users created through GitHub have no password, so credentials sign-in must reject a user whose `password` is null.
+- The "Server error — problem with the server configuration" page from the last GitHub sign-in attempt is still undiagnosed (needs the `[auth][error]` line from the dev server log); check it while testing that GitHub still works.
 
 ## history 
 

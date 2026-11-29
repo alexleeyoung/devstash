@@ -1,12 +1,44 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import bcrypt from "bcryptjs";
 import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import GitHub from "next-auth/providers/github";
 
-import authConfig from "@/auth.config";
+import authConfig, { CREDENTIALS_FIELDS } from "@/auth.config";
 import { prisma } from "@/lib/prisma";
+import { signInSchema } from "@/lib/validations/auth";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  ...authConfig,
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
+  providers: [
+    GitHub,
+    Credentials({
+      credentials: CREDENTIALS_FIELDS,
+      async authorize(credentials) {
+        const parsed = signInSchema.safeParse(credentials);
+        if (!parsed.success) {
+          return null;
+        }
+
+        const user = await prisma.user.findUnique({
+          where: { email: parsed.data.email },
+        });
+        // GitHub-only users have no password and can't use credentials sign-in.
+        if (!user?.password) {
+          return null;
+        }
+
+        const valid = await bcrypt.compare(parsed.data.password, user.password);
+        if (!valid) {
+          return null;
+        }
+
+        return { id: user.id, name: user.name, email: user.email, image: user.image };
+      },
+    }),
+  ],
   callbacks: {
     session({ session, token }) {
       if (token.sub) {
@@ -15,5 +47,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
   },
-  ...authConfig,
 });
