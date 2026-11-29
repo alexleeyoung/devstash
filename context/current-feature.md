@@ -1,33 +1,17 @@
 # Current Feature 
 <!-- Feature Name and Short Description-->
 
-**Code Quick Wins** — Low-risk cleanups from the code-improver scan in the `src/lib/db/` data helpers. No behavior or UI changes.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
-
-In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
-1. **Move `DEMO_USER_EMAIL` to its own module.** It is defined in `src/lib/db/collections.ts` and `src/lib/db/items.ts` imports it from there. Move it to `src/lib/db/demo-user.ts` and import it from there in both helpers. The value (`demo@devstash.io`) stays the same.
-2. **Derive the row types from the Prisma selects.** Replace the hand-written `ItemRow` (`items.ts`) with `Prisma.ItemGetPayload<{ select: typeof ITEM_SUMMARY_SELECT }>`, using `Prisma` from `@/generated/prisma/client`. Do the same for `CollectionItemRow` (`collections.ts`): pull the item select out into a `const ... as const` and derive the row type from it, so the type and the query can't drift apart.
-3. **Validate item type names instead of casting.** Add an `isItemTypeName(name: string): name is ItemTypeName` type guard to `src/lib/constants/item-types.ts`, based on `ITEM_TYPE_NAMES`. Use it in place of `as ItemTypeName` in:
-   - `toSummary` (`items.ts`): drop items with an unknown type, so `ItemCard` never gets an undefined icon.
-   - `getItemTypesWithCounts` (`items.ts`): the existing filter plus cast become the guard.
-   - `summarizeTypes` (`collections.ts`): skip unknown type names.
-
 ## Notes 
 
 <!-- Any Extra Notes-->
-
-- Source: the code-improver agent scan on 2026-11-29 (0 critical, 0 high, 2 medium, 3 low). These are the 3 low findings.
-- Left for a separate fix, since they change rendering or query logic: the sidebar content being rendered twice (desktop panel and mobile drawer) in `Sidebar.tsx`, and `getCollectionSummaries` loading every item row (should use `_count` / `groupBy`).
-- All current type names in the database are valid system types, so the dashboard and sidebar should look exactly the same after these changes.
-- No schema or database changes are expected (TypeScript only). If one turns out to be needed, make it through a migration (`npx prisma migrate dev --name <name>` on the development branch, then `npx prisma migrate deploy` for production), never `db push` or manual SQL. Run `npx prisma migrate status` before committing so the development and production branches stay in sync.
-- Verify with `npm run build` and `npm run lint`, and check `/dashboard` in the browser.
 
 
 ## history 
@@ -44,3 +28,4 @@ In Progress
 - **Dashboard Items** (completed) — Per `context/features/dashboard-items-spec.md`, the dashboard Pinned and Recent Items sections and the Items / Favorite items stats now read from Neon via Prisma, so the main area has no mock data left. New `src/lib/db/items.ts`: `getPinnedItems()`, `getRecentItems()` (newest 10) and `getItemStats()` for the demo user, each list loading its item type and tag names in one query, with `await connection()` like the collections helpers. New `DashboardItems.tsx` with async `PinnedItems` (renders nothing when no items are pinned, `<Suspense fallback={null}>` so there's no flash) and `RecentItems` (skeleton fallback, "No items yet." empty state). `ItemCard` uses the new `ItemSummary` type with the same design (type icon tile and left border from the item type, pin / favorite markers, description, tags, UTC date). `StatsCards` loads item and collection stats in parallel. `lib/dashboard.ts` now only keeps `getLastActivity` for the sidebar, which is still on mock data. Verified on the production server with the seed data (Pinned hidden) and with one item temporarily pinned, favorited and tagged (Pinned shown, markers, tag and Favorite items = 1), then reverted. Seeded items share almost the same `updatedAt`, so their order can vary between loads.
 - **Stats & Sidebar** (completed) — Per `context/features/stats-sidebar-spec.md`, the sidebar Types and Collections sections now read from Neon via Prisma (the 4 main-area stats were already real since Dashboard Items). New `getItemTypesWithCounts()` in `src/lib/db/items.ts` returns the system types in `ITEM_TYPE_NAMES` order with the demo user's item counts (filtered `_count`, one query; 0-count types still show); type rows keep their colored Lucide icons and link to the plural `/items/{type}s`. In `src/lib/db/collections.ts` the collections query is now a shared `getCollectionSummaries` wrapped in React `cache()`, so the dashboard grid (`getRecentCollections`) and the new `getSidebarCollections()` (all favorites + 5 most recently active non-favorites) run it once per request. Sidebar Favorites keep the folder icon and yellow star (group hidden when empty); Recent rows show a circle colored by the collection's most-used item type (new `ITEM_TYPE_BG_COLORS`) in place of the folder icon, with the item count on the right; a "View all collections" link to `/collections` sits under the list. Types and Collections each stream inside `<Suspense>` with row skeletons. Removed `src/lib/dashboard.ts` and the mock items/collections/types; `mock-data.ts` now only holds `mockUser`, which the sidebar user area still uses until auth. A dev-server "cache is not defined" error came from Turbopack compiling `collections.ts` between two edits, not from the final code. Verified on the production server with the seed data and with DevOps temporarily favorited (moved to Favorites with a star, Favorite collections = 1), then reverted.
 - **Add Pro Badge to Sidebar** (completed) — Per `context/features/add-pro-badge-side.md`, the File and Image rows in the sidebar Types section now show a subtle "PRO" badge after the type name. Added the shadcn/ui Badge component (`src/components/ui/badge.tsx`, `base-nova`, via the CLI; imports `cn` from the `cn` package like the other UI components). In `SidebarContent.tsx` a typed `PRO_TYPES` constant (`file`, `image`) decides which rows get an outline `Badge` (`h-4`, `text-[10px]`, muted text); the item count stays on the right. Label only — no Pro gating yet. Build and lint pass.
+- **Code Quick Wins** (completed) — The 3 low findings from the code-improver agent scan (0 critical, 0 high, 2 medium, 3 low), all in the data helpers, with no behavior or UI changes. `DEMO_USER_EMAIL` moved from `collections.ts` to the new `src/lib/db/demo-user.ts`, imported by both `items.ts` and `collections.ts`. `ItemRow` is now `Prisma.ItemGetPayload<{ select: typeof ITEM_SUMMARY_SELECT }>`. `CollectionItemRow` is derived the same way from a new `COLLECTION_ITEM_SELECT`, which the collections query now reuses. Both selects use `as const satisfies Prisma.*Select`. A new `isItemTypeName()` type guard in `lib/constants/item-types.ts` replaces every `as ItemTypeName` cast: `toSummary` returns `null` for unknown types and the list helpers drop those items with `flatMap`, `getItemTypesWithCounts` filters with the guard, and `summarizeTypes` skips unknown names (the collection item count is unchanged). No schema changes, and `migrate status` is up to date. Lint and build pass, and on the production server `/dashboard` still renders all 5 collections and the recent items. Still open as a separate fix: the sidebar content rendered twice in `Sidebar.tsx`, and `getCollectionSummaries` loading every item row.
