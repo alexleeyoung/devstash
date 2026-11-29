@@ -1,56 +1,17 @@
-# Current Feature: Auth Phase 3 — Sign In, Register & Sign Out UI
+# Current Feature 
 <!-- Feature Name and Short Description-->
 
-Replace the NextAuth default pages with custom sign-in and register pages, and show the signed-in user (avatar, name, sign out) at the bottom of the sidebar. Spec: `context/features/auth-phase-3-spec.md`.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
-
-In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
-- **Sign-in page (`/sign-in`)**
-  - Email and password fields
-  - "Sign in with GitHub" button
-  - Link to the register page
-  - Form validation and error display (including wrong email/password)
-- **Register page (`/register`)**
-  - Name, email, password and confirm password fields
-  - Validation: passwords match, email format
-  - Submits to `/api/auth/register`
-  - Redirects to sign-in on success
-- **Bottom of sidebar**
-  - Real session user instead of `mockUser`
-  - Avatar: GitHub `image` if present, otherwise initials from the name ("Brad Traversy" → "BT")
-  - User name
-  - Clicking the avatar opens a dropdown/up with "Sign out"
-  - Link to `/profile`
-- **Reusable avatar component** handling both the image and the initials case
-- **Testing**
-  - `/sign-in` renders the custom page
-  - GitHub sign-in works
-  - Email/password sign-in works
-  - Avatar shows (GitHub image or initials)
-  - Clicking the avatar opens the dropdown
-  - "Sign out" logs out and redirects
-  - `/register` creates an account and redirects to sign-in
-
 ## Notes 
 
 <!-- Any Extra Notes-->
-
-- Set `pages.signIn: "/sign-in"` so the proxy and NextAuth redirect there, keeping `callbackUrl` so users return to the page they asked for.
-- **Spec conflict:** it says clicking the avatar opens the dropdown *and* that clicking the icon goes to `/profile`. Proposed: the avatar opens the dropdown, and the dropdown has a "Profile" link (to `/profile`) and "Sign out". `/profile` doesn't exist yet, so that link will 404 until a later feature.
-- **Spec conflict:** testing step 4 says the avatar shows "in top bar", but the requirements put it at the bottom of the sidebar. Following the requirements (sidebar).
-- The sidebar user area today is in `src/components/layout/SidebarContent.tsx` (`mockUser` from `src/lib/mock-data.ts`, a local `getInitials`, and a Settings icon). Removing `mockUser` leaves `mock-data.ts` empty.
-- The spec says to show the name; the current design also shows the email under it — keep both.
-- Only Button, Input and Badge exist in `src/components/ui/`; a dropdown menu (shadcn `dropdown-menu`, `base-nova`) and possibly Avatar / Label / Card would be added via the shadcn CLI.
-- Sign-in and register are client forms; validate with the existing Zod schemas in `src/lib/validations/auth.ts` and show errors inline / via toast per the coding standards (no toast library is installed yet).
-- Users without a name (e.g. a GitHub account with no display name) need an initials fallback, such as the first letter of the email.
-- The dashboard data still belongs to the demo user; wiring it to the signed-in user is not in this spec.
 
 ## history 
 
@@ -69,3 +30,4 @@ In Progress
 - **Code Quick Wins** (completed) — The 3 low findings from the code-improver agent scan (0 critical, 0 high, 2 medium, 3 low), all in the data helpers, with no behavior or UI changes. `DEMO_USER_EMAIL` moved from `collections.ts` to the new `src/lib/db/demo-user.ts`, imported by both `items.ts` and `collections.ts`. `ItemRow` is now `Prisma.ItemGetPayload<{ select: typeof ITEM_SUMMARY_SELECT }>`. `CollectionItemRow` is derived the same way from a new `COLLECTION_ITEM_SELECT`, which the collections query now reuses. Both selects use `as const satisfies Prisma.*Select`. A new `isItemTypeName()` type guard in `lib/constants/item-types.ts` replaces every `as ItemTypeName` cast: `toSummary` returns `null` for unknown types and the list helpers drop those items with `flatMap`, `getItemTypesWithCounts` filters with the guard, and `summarizeTypes` skips unknown names (the collection item count is unchanged). No schema changes, and `migrate status` is up to date. Lint and build pass, and on the production server `/dashboard` still renders all 5 collections and the recent items. Still open as a separate fix: the sidebar content rendered twice in `Sidebar.tsx`, and `getCollectionSummaries` loading every item row.
 - **Auth Phase 1 — NextAuth + GitHub Provider** (completed) — Per `context/features/auth-phase-1-spec.md`, installed `next-auth@5.0.0-beta.32` and `@auth/prisma-adapter@2.11.3` (peer range stops at Prisma 6, but types and writes work with the Prisma 7 client). Split config: `src/auth.config.ts` holds only the GitHub provider (credentials auto-read from `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`); `src/auth.ts` adds `PrismaAdapter(prisma)`, `session: { strategy: "jwt" }` and a session callback copying `token.sub` to `session.user.id`. `src/app/api/auth/[...nextauth]/route.ts` exports `GET`/`POST` from the handlers. `src/proxy.ts` builds its own adapter-free NextAuth instance and `export const proxy = auth(...)` redirects unauthenticated requests (matcher `/dashboard/:path*`) to the default `/api/auth/signin?callbackUrl=<path+query>`; no custom `pages.signIn`. `src/types/next-auth.d.ts` adds `user.id: string` to `Session`. `.env.example` gained `AUTH_SECRET`, `AUTH_TRUST_HOST="true"` and the GitHub vars — under `next start` (outside Vercel) Auth.js rejects requests with `UntrustedHost` without `AUTH_TRUST_HOST`; dev mode doesn't need it. Context7 was unavailable (invalid API key), so conventions were checked against authjs.dev and the installed package. Verified: redirect with `callbackUrl`, default page shows "Sign in with GitHub", handoff to GitHub's authorize URL, and a real GitHub sign-in created a `github` account row linked to a user on the Neon development branch. Data helpers still use the demo user; wiring the session user into them is for a later phase.
 - **Auth Phase 2 — Email/Password Credentials Provider** (completed) — Per `context/features/auth-phase-2-spec.md`, added email/password sign-in and registration; no migration (`User.password` already existed). Installed `zod` 4.6.7 for input validation. `src/auth.config.ts` adds a Credentials placeholder (`authorize: () => null`) plus a shared `CREDENTIALS_FIELDS` (email, password) so the proxy stays free of bcrypt and Prisma; `src/auth.ts` lists the providers explicitly (GitHub + the real Credentials) after spreading `authConfig`, and its `authorize` validates with `signInSchema`, looks the user up by email and `bcrypt.compare`s — users without a password (GitHub-only) are rejected. New `POST /api/auth/register` (`src/app/api/auth/register/route.ts`, static route next to the `[...nextauth]` catch-all) validates `name`, `email`, `password`, `confirmPassword` with `registerSchema` (emails trimmed + lowercased, passwords 8–72 chars because bcrypt ignores bytes past 72, passwords must match), returns 409 for an existing email (also on a P2002 race via `Prisma.PrismaClientKnownRequestError`), hashes with 12 rounds like the seed and returns `{ success, data, error }` (201 / 400 / 409 / 500). Schemas live in `src/lib/validations/auth.ts`. Verified on the production server: register 201, duplicate (mixed-case) 409, mismatch / bad email / short password / invalid JSON 400; correct credentials from `/dashboard` land back on `/dashboard` with `user.id` in the session, wrong password or unknown email give `CredentialsSignin` with no session; the default sign-in page shows the email/password form and GitHub, and the GitHub handoff still works. The `test@test.com` user stays in the development database. The GitHub "Server error" (Configuration) seen on the user's long-running dev server is still undiagnosed — it needs the `[auth][error]` log line.
+- **Auth Phase 3 — Sign In, Register & Sign Out UI** (completed) — Per `context/features/auth-phase-3-spec.md`, replaced the NextAuth default pages with custom ones and put the session user in the sidebar. `pages.signIn: "/sign-in"` in `auth.config.ts`, and the proxy now redirects to `/sign-in?callbackUrl=…`. New `(auth)` route group (centered layout) with static `/sign-in` and `/register` pages built from `AuthCard`, `FormField` (ids from `useId` — Next keeps the previous page mounted but hidden under `cacheComponents`, so `id={name}` collided and doubled the labels) and `FormAlert`. `SignInForm` (client, inside `<Suspense>` because it reads the query string) uses `useActionState` with server actions in `src/actions/auth.ts`: `signInWithCredentials` (Zod field errors via the new `getFieldErrors` helper, "Invalid email or password." on `CredentialsSignin`, keeps the email; returns `{ success, error, fieldErrors }`), `signInWithGitHub`, and `signOutUser` (redirects to `/sign-in`); `callbackUrl` is limited to same-site paths. It also shows Auth.js `?error=` codes (e.g. `OAuthAccountNotLinked`) and an "Account created" banner on `?registered=1`. `RegisterForm` validates with `registerSchema`, posts to `/api/auth/register` and redirects to `/sign-in?registered=1`. The sidebar user area (`SidebarContent.tsx`, inside `<Suspense>` with a skeleton) reads `auth()` and renders the new client `UserMenu`: a trigger row with `UserAvatar` (`src/components/shared/`, GitHub `image` or initials, then the email's first letter), name and email that opens an upward menu with the email, Profile (`Menu.LinkItem` → `/profile`, not built yet) and Sign out. Spec conflicts resolved: the avatar opens the menu (Profile is inside it), and it lives in the sidebar, not the top bar. Added shadcn `avatar`, `dropdown-menu` and `label` (their `tw-animate-css` classes are inert, so the menu doesn't animate). The GitHub button uses Lucide `GitBranch` since Lucide 1.x has no brand logos. `mockUser` is no longer imported; `src/lib/mock-data.ts` was left in place pending a decision. Verified in a browser on the production server: redirect to `/sign-in`, empty-form and wrong-password errors, credentials sign-in back to `/dashboard` with "T"/"BT" initials avatars, the menu, sign out, register validation and success banner, and the GitHub button reaching GitHub's login (a full GitHub sign-in was left to the user). Test users `test@test.com` and `phase3@test.com` remain on the development branch.
