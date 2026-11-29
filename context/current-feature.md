@@ -1,43 +1,17 @@
-# Current Feature: Auth Phase 2 — Email/Password Credentials Provider
+# Current Feature 
 <!-- Feature Name and Short Description-->
 
-Add a Credentials provider for email/password sign-in, plus a registration API route. Spec: `context/features/auth-phase-2-spec.md`.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
-
-In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
-- Hash passwords with `bcryptjs` (already installed)
-- `password` field on `User` — already in the schema (`String?`), so no migration needed
-- `src/auth.config.ts`: add a Credentials provider placeholder with `authorize: () => null` (keeps the proxy free of bcrypt and Prisma)
-- `src/auth.ts`: override the Credentials provider with real validation (look up the user by email, `bcrypt.compare` against the stored hash)
-- `POST /api/auth/register` (`src/app/api/auth/register/route.ts`):
-  - Accept `name`, `email`, `password`, `confirmPassword`
-  - Validate that the passwords match
-  - Reject an email that already exists
-  - Hash the password with bcryptjs and create the user
-  - Return a success / error JSON response
-- Testing:
-  - Register via curl (`{"name":"Test","email":"test@test.com","password":"password123","confirmPassword":"password123"}`)
-  - Sign in with email/password at `/api/auth/signin` → redirected to `/dashboard`
-  - GitHub OAuth still works
-
 ## Notes 
 
 <!-- Any Extra Notes-->
-
-- Reference: https://authjs.dev/getting-started/authentication/credentials
-- Credentials sign-in only works with JWT sessions, which Phase 1 already uses.
-- `/api/auth/register` sits next to the `[...nextauth]` catch-all; the static route takes precedence over the catch-all.
-- The coding standards require Zod for input validation, but Zod isn't installed yet; adding it is the expected way to validate the register body.
-- Hash with 12 rounds to match the seed (`prisma/seed.ts`).
-- Users created through GitHub have no password, so credentials sign-in must reject a user whose `password` is null.
-- The "Server error — problem with the server configuration" page from the last GitHub sign-in attempt is still undiagnosed (needs the `[auth][error]` line from the dev server log); check it while testing that GitHub still works.
 
 ## history 
 
@@ -55,3 +29,4 @@ In Progress
 - **Add Pro Badge to Sidebar** (completed) — Per `context/features/add-pro-badge-side.md`, the File and Image rows in the sidebar Types section now show a subtle "PRO" badge after the type name. Added the shadcn/ui Badge component (`src/components/ui/badge.tsx`, `base-nova`, via the CLI; imports `cn` from the `cn` package like the other UI components). In `SidebarContent.tsx` a typed `PRO_TYPES` constant (`file`, `image`) decides which rows get an outline `Badge` (`h-4`, `text-[10px]`, muted text); the item count stays on the right. Label only — no Pro gating yet. Build and lint pass.
 - **Code Quick Wins** (completed) — The 3 low findings from the code-improver agent scan (0 critical, 0 high, 2 medium, 3 low), all in the data helpers, with no behavior or UI changes. `DEMO_USER_EMAIL` moved from `collections.ts` to the new `src/lib/db/demo-user.ts`, imported by both `items.ts` and `collections.ts`. `ItemRow` is now `Prisma.ItemGetPayload<{ select: typeof ITEM_SUMMARY_SELECT }>`. `CollectionItemRow` is derived the same way from a new `COLLECTION_ITEM_SELECT`, which the collections query now reuses. Both selects use `as const satisfies Prisma.*Select`. A new `isItemTypeName()` type guard in `lib/constants/item-types.ts` replaces every `as ItemTypeName` cast: `toSummary` returns `null` for unknown types and the list helpers drop those items with `flatMap`, `getItemTypesWithCounts` filters with the guard, and `summarizeTypes` skips unknown names (the collection item count is unchanged). No schema changes, and `migrate status` is up to date. Lint and build pass, and on the production server `/dashboard` still renders all 5 collections and the recent items. Still open as a separate fix: the sidebar content rendered twice in `Sidebar.tsx`, and `getCollectionSummaries` loading every item row.
 - **Auth Phase 1 — NextAuth + GitHub Provider** (completed) — Per `context/features/auth-phase-1-spec.md`, installed `next-auth@5.0.0-beta.32` and `@auth/prisma-adapter@2.11.3` (peer range stops at Prisma 6, but types and writes work with the Prisma 7 client). Split config: `src/auth.config.ts` holds only the GitHub provider (credentials auto-read from `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`); `src/auth.ts` adds `PrismaAdapter(prisma)`, `session: { strategy: "jwt" }` and a session callback copying `token.sub` to `session.user.id`. `src/app/api/auth/[...nextauth]/route.ts` exports `GET`/`POST` from the handlers. `src/proxy.ts` builds its own adapter-free NextAuth instance and `export const proxy = auth(...)` redirects unauthenticated requests (matcher `/dashboard/:path*`) to the default `/api/auth/signin?callbackUrl=<path+query>`; no custom `pages.signIn`. `src/types/next-auth.d.ts` adds `user.id: string` to `Session`. `.env.example` gained `AUTH_SECRET`, `AUTH_TRUST_HOST="true"` and the GitHub vars — under `next start` (outside Vercel) Auth.js rejects requests with `UntrustedHost` without `AUTH_TRUST_HOST`; dev mode doesn't need it. Context7 was unavailable (invalid API key), so conventions were checked against authjs.dev and the installed package. Verified: redirect with `callbackUrl`, default page shows "Sign in with GitHub", handoff to GitHub's authorize URL, and a real GitHub sign-in created a `github` account row linked to a user on the Neon development branch. Data helpers still use the demo user; wiring the session user into them is for a later phase.
+- **Auth Phase 2 — Email/Password Credentials Provider** (completed) — Per `context/features/auth-phase-2-spec.md`, added email/password sign-in and registration; no migration (`User.password` already existed). Installed `zod` 4.6.7 for input validation. `src/auth.config.ts` adds a Credentials placeholder (`authorize: () => null`) plus a shared `CREDENTIALS_FIELDS` (email, password) so the proxy stays free of bcrypt and Prisma; `src/auth.ts` lists the providers explicitly (GitHub + the real Credentials) after spreading `authConfig`, and its `authorize` validates with `signInSchema`, looks the user up by email and `bcrypt.compare`s — users without a password (GitHub-only) are rejected. New `POST /api/auth/register` (`src/app/api/auth/register/route.ts`, static route next to the `[...nextauth]` catch-all) validates `name`, `email`, `password`, `confirmPassword` with `registerSchema` (emails trimmed + lowercased, passwords 8–72 chars because bcrypt ignores bytes past 72, passwords must match), returns 409 for an existing email (also on a P2002 race via `Prisma.PrismaClientKnownRequestError`), hashes with 12 rounds like the seed and returns `{ success, data, error }` (201 / 400 / 409 / 500). Schemas live in `src/lib/validations/auth.ts`. Verified on the production server: register 201, duplicate (mixed-case) 409, mismatch / bad email / short password / invalid JSON 400; correct credentials from `/dashboard` land back on `/dashboard` with `user.id` in the session, wrong password or unknown email give `CredentialsSignin` with no session; the default sign-in page shows the email/password form and GitHub, and the GitHub handoff still works. The `test@test.com` user stays in the development database. The GitHub "Server error" (Configuration) seen on the user's long-running dev server is still undiagnosed — it needs the `[auth][error]` log line.
