@@ -1,39 +1,17 @@
-# Current Feature: Auth Phase 1 — NextAuth + GitHub Provider
+# Current Feature 
 <!-- Feature Name and Short Description-->
 
-Set up NextAuth v5 with the Prisma adapter and GitHub OAuth, using NextAuth's default pages for testing. Spec: `context/features/auth-phase-1-spec.md`.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
-
-In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
-- Install NextAuth v5 (`next-auth@beta`) and `@auth/prisma-adapter`
-- Split auth config for edge compatibility:
-  - `src/auth.config.ts` — edge-compatible config (GitHub provider only, no adapter)
-  - `src/auth.ts` — full config with Prisma adapter and `session: { strategy: 'jwt' }`
-- `src/app/api/auth/[...nextauth]/route.ts` — export the handlers from `auth.ts`
-- `src/proxy.ts` — protect `/dashboard/*` with the Next.js 16 proxy, redirecting unauthenticated users to sign-in
-- `src/types/next-auth.d.ts` — extend the Session type with `user.id`
-- Add `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` to `.env.example`
-- Testing: `/dashboard` redirects to sign-in → "Sign in with GitHub" → redirected back to `/dashboard` after auth
-
 ## Notes 
 
 <!-- Any Extra Notes-->
-
-- Use Context7 to verify the newest Auth.js / Next.js 16 conventions before writing code.
-- Use `next-auth@beta`, not `@latest` (that installs v4).
-- Proxy file goes at `src/proxy.ts` (same level as `app/`) with a named export: `export const proxy = auth(...)`, not a default export.
-- Don't set a custom `pages.signIn` — use NextAuth's default page.
-- References: https://authjs.dev/getting-started/installation#edge-compatibility, https://authjs.dev/getting-started/adapters/prisma
-- The project uses Prisma 7 with the `prisma-client` generator (output `src/generated/prisma`) and the `PrismaNeon` adapter in `src/lib/prisma.ts`; check `@auth/prisma-adapter` works with that client.
-- The schema already has the NextAuth models (Account, Session, VerificationToken), so no migration should be needed.
-
 
 ## history 
 
@@ -50,3 +28,4 @@ In Progress
 - **Stats & Sidebar** (completed) — Per `context/features/stats-sidebar-spec.md`, the sidebar Types and Collections sections now read from Neon via Prisma (the 4 main-area stats were already real since Dashboard Items). New `getItemTypesWithCounts()` in `src/lib/db/items.ts` returns the system types in `ITEM_TYPE_NAMES` order with the demo user's item counts (filtered `_count`, one query; 0-count types still show); type rows keep their colored Lucide icons and link to the plural `/items/{type}s`. In `src/lib/db/collections.ts` the collections query is now a shared `getCollectionSummaries` wrapped in React `cache()`, so the dashboard grid (`getRecentCollections`) and the new `getSidebarCollections()` (all favorites + 5 most recently active non-favorites) run it once per request. Sidebar Favorites keep the folder icon and yellow star (group hidden when empty); Recent rows show a circle colored by the collection's most-used item type (new `ITEM_TYPE_BG_COLORS`) in place of the folder icon, with the item count on the right; a "View all collections" link to `/collections` sits under the list. Types and Collections each stream inside `<Suspense>` with row skeletons. Removed `src/lib/dashboard.ts` and the mock items/collections/types; `mock-data.ts` now only holds `mockUser`, which the sidebar user area still uses until auth. A dev-server "cache is not defined" error came from Turbopack compiling `collections.ts` between two edits, not from the final code. Verified on the production server with the seed data and with DevOps temporarily favorited (moved to Favorites with a star, Favorite collections = 1), then reverted.
 - **Add Pro Badge to Sidebar** (completed) — Per `context/features/add-pro-badge-side.md`, the File and Image rows in the sidebar Types section now show a subtle "PRO" badge after the type name. Added the shadcn/ui Badge component (`src/components/ui/badge.tsx`, `base-nova`, via the CLI; imports `cn` from the `cn` package like the other UI components). In `SidebarContent.tsx` a typed `PRO_TYPES` constant (`file`, `image`) decides which rows get an outline `Badge` (`h-4`, `text-[10px]`, muted text); the item count stays on the right. Label only — no Pro gating yet. Build and lint pass.
 - **Code Quick Wins** (completed) — The 3 low findings from the code-improver agent scan (0 critical, 0 high, 2 medium, 3 low), all in the data helpers, with no behavior or UI changes. `DEMO_USER_EMAIL` moved from `collections.ts` to the new `src/lib/db/demo-user.ts`, imported by both `items.ts` and `collections.ts`. `ItemRow` is now `Prisma.ItemGetPayload<{ select: typeof ITEM_SUMMARY_SELECT }>`. `CollectionItemRow` is derived the same way from a new `COLLECTION_ITEM_SELECT`, which the collections query now reuses. Both selects use `as const satisfies Prisma.*Select`. A new `isItemTypeName()` type guard in `lib/constants/item-types.ts` replaces every `as ItemTypeName` cast: `toSummary` returns `null` for unknown types and the list helpers drop those items with `flatMap`, `getItemTypesWithCounts` filters with the guard, and `summarizeTypes` skips unknown names (the collection item count is unchanged). No schema changes, and `migrate status` is up to date. Lint and build pass, and on the production server `/dashboard` still renders all 5 collections and the recent items. Still open as a separate fix: the sidebar content rendered twice in `Sidebar.tsx`, and `getCollectionSummaries` loading every item row.
+- **Auth Phase 1 — NextAuth + GitHub Provider** (completed) — Per `context/features/auth-phase-1-spec.md`, installed `next-auth@5.0.0-beta.32` and `@auth/prisma-adapter@2.11.3` (peer range stops at Prisma 6, but types and writes work with the Prisma 7 client). Split config: `src/auth.config.ts` holds only the GitHub provider (credentials auto-read from `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`); `src/auth.ts` adds `PrismaAdapter(prisma)`, `session: { strategy: "jwt" }` and a session callback copying `token.sub` to `session.user.id`. `src/app/api/auth/[...nextauth]/route.ts` exports `GET`/`POST` from the handlers. `src/proxy.ts` builds its own adapter-free NextAuth instance and `export const proxy = auth(...)` redirects unauthenticated requests (matcher `/dashboard/:path*`) to the default `/api/auth/signin?callbackUrl=<path+query>`; no custom `pages.signIn`. `src/types/next-auth.d.ts` adds `user.id: string` to `Session`. `.env.example` gained `AUTH_SECRET`, `AUTH_TRUST_HOST="true"` and the GitHub vars — under `next start` (outside Vercel) Auth.js rejects requests with `UntrustedHost` without `AUTH_TRUST_HOST`; dev mode doesn't need it. Context7 was unavailable (invalid API key), so conventions were checked against authjs.dev and the installed package. Verified: redirect with `callbackUrl`, default page shows "Sign in with GitHub", handoff to GitHub's authorize URL, and a real GitHub sign-in created a `github` account row linked to a user on the Neon development branch. Data helpers still use the demo user; wiring the session user into them is for a later phase.
