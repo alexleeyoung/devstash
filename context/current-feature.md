@@ -1,16 +1,33 @@
 # Current Feature 
 <!-- Feature Name and Short Description-->
 
+**Code Quick Wins** — Low-risk cleanups from the code-improver scan in the `src/lib/db/` data helpers. No behavior or UI changes.
+
 ## Status 
 <!-- Not Started || In progress || completed-->
+
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
+1. **Move `DEMO_USER_EMAIL` to its own module.** It is defined in `src/lib/db/collections.ts` and `src/lib/db/items.ts` imports it from there. Move it to `src/lib/db/demo-user.ts` and import it from there in both helpers. The value (`demo@devstash.io`) stays the same.
+2. **Derive the row types from the Prisma selects.** Replace the hand-written `ItemRow` (`items.ts`) with `Prisma.ItemGetPayload<{ select: typeof ITEM_SUMMARY_SELECT }>`, using `Prisma` from `@/generated/prisma/client`. Do the same for `CollectionItemRow` (`collections.ts`): pull the item select out into a `const ... as const` and derive the row type from it, so the type and the query can't drift apart.
+3. **Validate item type names instead of casting.** Add an `isItemTypeName(name: string): name is ItemTypeName` type guard to `src/lib/constants/item-types.ts`, based on `ITEM_TYPE_NAMES`. Use it in place of `as ItemTypeName` in:
+   - `toSummary` (`items.ts`): drop items with an unknown type, so `ItemCard` never gets an undefined icon.
+   - `getItemTypesWithCounts` (`items.ts`): the existing filter plus cast become the guard.
+   - `summarizeTypes` (`collections.ts`): skip unknown type names.
+
 ## Notes 
 
 <!-- Any Extra Notes-->
+
+- Source: the code-improver agent scan on 2026-11-29 (0 critical, 0 high, 2 medium, 3 low). These are the 3 low findings.
+- Left for a separate fix, since they change rendering or query logic: the sidebar content being rendered twice (desktop panel and mobile drawer) in `Sidebar.tsx`, and `getCollectionSummaries` loading every item row (should use `_count` / `groupBy`).
+- All current type names in the database are valid system types, so the dashboard and sidebar should look exactly the same after these changes.
+- No schema or database changes are expected (TypeScript only). If one turns out to be needed, make it through a migration (`npx prisma migrate dev --name <name>` on the development branch, then `npx prisma migrate deploy` for production), never `db push` or manual SQL. Run `npx prisma migrate status` before committing so the development and production branches stay in sync.
+- Verify with `npm run build` and `npm run lint`, and check `/dashboard` in the browser.
 
 
 ## history 

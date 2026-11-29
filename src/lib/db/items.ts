@@ -1,7 +1,12 @@
 import { connection } from "next/server";
 
-import { ITEM_TYPE_NAMES, type ItemTypeName } from "@/lib/constants/item-types";
-import { DEMO_USER_EMAIL } from "@/lib/db/collections";
+import type { Prisma } from "@/generated/prisma/client";
+import {
+  ITEM_TYPE_NAMES,
+  isItemTypeName,
+  type ItemTypeName,
+} from "@/lib/constants/item-types";
+import { DEMO_USER_EMAIL } from "@/lib/db/demo-user";
 import { prisma } from "@/lib/prisma";
 
 const RECENT_ITEMS_LIMIT = 10;
@@ -37,23 +42,16 @@ const ITEM_SUMMARY_SELECT = {
   updatedAt: true,
   itemType: { select: { name: true } },
   tags: { select: { name: true }, orderBy: { name: "asc" } },
-} as const;
+} as const satisfies Prisma.ItemSelect;
 
-type ItemRow = {
-  id: string;
-  title: string;
-  description: string | null;
-  isPinned: boolean;
-  isFavorite: boolean;
-  updatedAt: Date;
-  itemType: { name: string };
-  tags: { name: string }[];
-};
+type ItemRow = Prisma.ItemGetPayload<{ select: typeof ITEM_SUMMARY_SELECT }>;
 
-function toSummary({ itemType, tags, ...item }: ItemRow): ItemSummary {
+// Returns null for items whose type isn't a known system type.
+function toSummary({ itemType, tags, ...item }: ItemRow): ItemSummary | null {
+  if (!isItemTypeName(itemType.name)) return null;
   return {
     ...item,
-    typeName: itemType.name as ItemTypeName,
+    typeName: itemType.name,
     tags: tags.map((tag) => tag.name),
   };
 }
@@ -68,7 +66,7 @@ export async function getPinnedItems(
     orderBy: { updatedAt: "desc" },
     select: ITEM_SUMMARY_SELECT,
   });
-  return items.map(toSummary);
+  return items.flatMap((item) => toSummary(item) ?? []);
 }
 
 export async function getRecentItems(
@@ -82,7 +80,7 @@ export async function getRecentItems(
     take: limit,
     select: ITEM_SUMMARY_SELECT,
   });
-  return items.map(toSummary);
+  return items.flatMap((item) => toSummary(item) ?? []);
 }
 
 // System item types in display order, each with the user's item count
@@ -100,15 +98,12 @@ export async function getItemTypesWithCounts(
     },
   });
 
-  const order = (name: string) => ITEM_TYPE_NAMES.indexOf(name as ItemTypeName);
+  const order = (name: ItemTypeName) => ITEM_TYPE_NAMES.indexOf(name);
   return types
-    .filter((type) => order(type.name) !== -1)
-    .sort((a, b) => order(a.name) - order(b.name))
-    .map((type) => ({
-      id: type.id,
-      name: type.name as ItemTypeName,
-      itemCount: type._count.items,
-    }));
+    .flatMap(({ id, name, _count }) =>
+      isItemTypeName(name) ? [{ id, name, itemCount: _count.items }] : [],
+    )
+    .sort((a, b) => order(a.name) - order(b.name));
 }
 
 export async function getItemStats(email = DEMO_USER_EMAIL): Promise<ItemStats> {

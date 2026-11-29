@@ -1,11 +1,10 @@
 import { cache } from "react";
 import { connection } from "next/server";
 
-import type { ItemTypeName } from "@/lib/constants/item-types";
+import type { Prisma } from "@/generated/prisma/client";
+import { isItemTypeName, type ItemTypeName } from "@/lib/constants/item-types";
+import { DEMO_USER_EMAIL } from "@/lib/db/demo-user";
 import { prisma } from "@/lib/prisma";
-
-// No auth yet: the dashboard shows the seeded demo user's data.
-export const DEMO_USER_EMAIL = "demo@devstash.io";
 
 const RECENT_COLLECTIONS_LIMIT = 6;
 const SIDEBAR_RECENT_LIMIT = 5;
@@ -31,18 +30,26 @@ export interface CollectionStats {
   favoriteCollections: number;
 }
 
-interface CollectionItemRow {
-  item: { updatedAt: Date; itemType: { name: string } };
-}
+const COLLECTION_ITEM_SELECT = {
+  item: {
+    select: { updatedAt: true, itemType: { select: { name: true } } },
+  },
+} as const satisfies Prisma.ItemCollectionSelect;
 
+type CollectionItemRow = Prisma.ItemCollectionGetPayload<{
+  select: typeof COLLECTION_ITEM_SELECT;
+}>;
+
+// Item types in the collection, most-used first (unknown types skipped).
 function summarizeTypes(rows: CollectionItemRow[]): ItemTypeName[] {
-  const counts = new Map<string, number>();
+  const counts = new Map<ItemTypeName, number>();
   for (const { item } of rows) {
-    counts.set(item.itemType.name, (counts.get(item.itemType.name) ?? 0) + 1);
+    const name = item.itemType.name;
+    if (isItemTypeName(name)) counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .map(([name]) => name as ItemTypeName);
+    .map(([name]) => name);
 }
 
 // All of a user's collections, newest item activity first. Wrapped in
@@ -54,15 +61,7 @@ const getCollectionSummaries = cache(async function getCollectionSummaries(
   await connection();
   const collections = await prisma.collection.findMany({
     where: { user: { email } },
-    include: {
-      items: {
-        select: {
-          item: {
-            select: { updatedAt: true, itemType: { select: { name: true } } },
-          },
-        },
-      },
-    },
+    include: { items: { select: COLLECTION_ITEM_SELECT } },
   });
 
   return collections

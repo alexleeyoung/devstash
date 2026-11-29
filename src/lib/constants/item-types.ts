@@ -29,6 +29,10 @@ export const ITEM_TYPE_NAMES: readonly ItemTypeName[] = [
   "link",
 ];
 
+export function isItemTypeName(name: string): name is ItemTypeName {
+  return (ITEM_TYPE_NAMES as readonly string[]).includes(name);
+}
+
 export const ITEM_TYPE_ICONS: Record<ItemTypeName, LucideIcon> = {
   snippet: Code,
   prompt: Sparkles,
