@@ -1,18 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Clock, Pin } from "lucide-react";
 
-import ItemCard from "@/components/dashboard/ItemCard";
+import {
+  PinnedItems,
+  RecentItems,
+  RecentItemsSkeleton,
+} from "@/components/dashboard/DashboardItems";
 import RecentCollections, {
   RecentCollectionsSkeleton,
 } from "@/components/dashboard/RecentCollections";
 import StatsCards, { StatsCardsSkeleton } from "@/components/dashboard/StatsCards";
-import { getPinnedItems, getRecentItems } from "@/lib/dashboard";
 
 export default function DashboardPage() {
-  const pinnedItems = getPinnedItems();
-  const recentItems = getRecentItems();
-
   return (
     <div className="mx-auto max-w-6xl space-y-10">
       <header>
@@ -43,37 +42,14 @@ export default function DashboardPage() {
         </Suspense>
       </section>
 
-      {pinnedItems.length > 0 && (
-        <section aria-labelledby="pinned-heading">
-          <h2
-            id="pinned-heading"
-            className="mb-4 flex items-center gap-2 text-muted-foreground"
-          >
-            <Pin className="size-4" />
-            Pinned
-          </h2>
-          <div className="space-y-3">
-            {pinnedItems.map((item) => (
-              <ItemCard key={item.id} item={item} />
-            ))}
-          </div>
-        </section>
-      )}
+      {/* No fallback: the Pinned section only appears if there are pinned items. */}
+      <Suspense fallback={null}>
+        <PinnedItems />
+      </Suspense>
 
-      <section aria-labelledby="recent-heading">
-        <h2
-          id="recent-heading"
-          className="mb-4 flex items-center gap-2 text-muted-foreground"
-        >
-          <Clock className="size-4" />
-          Recent Items
-        </h2>
-        <div className="space-y-3">
-          {recentItems.map((item) => (
-            <ItemCard key={item.id} item={item} />
-          ))}
-        </div>
-      </section>
+      <Suspense fallback={<RecentItemsSkeleton />}>
+        <RecentItems />
+      </Suspense>
     </div>
   );
 }

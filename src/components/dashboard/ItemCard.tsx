@@ -5,7 +5,7 @@ import {
   ITEM_TYPE_ICONS,
   ITEM_TYPE_TEXT_COLORS,
 } from "@/lib/constants/item-types";
-import { getTypeName, type DashboardItem } from "@/lib/dashboard";
+import type { ItemSummary } from "@/lib/db/items";
 import { cn } from "@/lib/utils";
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -15,11 +15,11 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 });
 
 interface ItemCardProps {
-  item: DashboardItem;
+  item: ItemSummary;
 }
 
 export default function ItemCard({ item }: ItemCardProps) {
-  const typeName = getTypeName(item.typeId);
+  const { typeName } = item;
   const Icon = ITEM_TYPE_ICONS[typeName];
 
   return (
@@ -64,10 +64,10 @@ export default function ItemCard({ item }: ItemCardProps) {
       </div>
 
       <time
-        dateTime={item.updatedAt}
+        dateTime={item.updatedAt.toISOString()}
         className="shrink-0 text-xs text-muted-foreground"
       >
-        {dateFormatter.format(new Date(item.updatedAt))}
+        {dateFormatter.format(item.updatedAt)}
       </time>
     </article>
   );

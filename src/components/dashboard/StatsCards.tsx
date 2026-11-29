@@ -1,7 +1,7 @@
 import { Folder, FolderHeart, Layers, Star, type LucideIcon } from "lucide-react";
 
-import { getItemStats } from "@/lib/dashboard";
 import { getCollectionStats } from "@/lib/db/collections";
+import { getItemStats } from "@/lib/db/items";
 
 interface Stat {
   label: string;
@@ -12,9 +12,10 @@ interface Stat {
 const GRID_CLASS = "grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4";
 
 export default async function StatsCards() {
-  // Item stats still come from mock data until items move to the database.
-  const itemStats = getItemStats();
-  const collectionStats = await getCollectionStats();
+  const [itemStats, collectionStats] = await Promise.all([
+    getItemStats(),
+    getCollectionStats(),
+  ]);
   const cards: Stat[] = [
     { label: "Items", value: itemStats.items, icon: Layers },
     { label: "Collections", value: collectionStats.collections, icon: Folder },
