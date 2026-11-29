@@ -6,6 +6,20 @@ const emailSchema = z
   .toLowerCase()
   .pipe(z.email("Enter a valid email address"));
 
+export type FieldErrors = Partial<Record<string, string>>;
+
+// First error message per top-level field, for showing under each input.
+export function getFieldErrors(error: z.ZodError): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const issue of error.issues) {
+    const field = issue.path[0];
+    if (typeof field === "string" && !errors[field]) {
+      errors[field] = issue.message;
+    }
+  }
+  return errors;
+}
+
 export const signInSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Password is required"),

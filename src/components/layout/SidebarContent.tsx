@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Folder, Settings, Star } from "lucide-react";
+import { ArrowRight, ChevronDown, Folder, Star } from "lucide-react";
 
+import { auth } from "@/auth";
+import UserMenu from "@/components/layout/UserMenu";
 import { Badge } from "@/components/ui/badge";
 import {
   ITEM_TYPE_BG_COLORS,
@@ -11,7 +13,6 @@ import {
 } from "@/lib/constants/item-types";
 import { getSidebarCollections } from "@/lib/db/collections";
 import { getItemTypesWithCounts } from "@/lib/db/items";
-import { mockUser } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
 const rowClass =
@@ -21,15 +22,6 @@ const PRO_TYPES: readonly ItemTypeName[] = ["file", "image"];
 
 const groupLabelClass =
   "px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase";
-
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
 
 // "snippet" -> "Snippets"
 function typeLabel(name: ItemTypeName) {
@@ -155,22 +147,27 @@ async function CollectionsList() {
   );
 }
 
-function UserArea() {
+async function UserArea() {
+  const session = await auth();
+  const user = session?.user;
+  if (!user) {
+    return null;
+  }
+
   return (
-    <div className="flex items-center gap-3 border-t p-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium">
-        {getInitials(mockUser.name)}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{mockUser.name}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {mockUser.email}
-        </p>
-      </div>
-      <Settings
-        aria-hidden
-        className="size-4 shrink-0 text-muted-foreground"
-      />
+    <UserMenu
+      name={user.name ?? null}
+      email={user.email ?? null}
+      image={user.image ?? null}
+    />
+  );
+}
+
+function UserAreaSkeleton() {
+  return (
+    <div aria-hidden className="flex items-center gap-3 p-1.5">
+      <div className="size-9 animate-pulse rounded-full bg-muted" />
+      <div className="h-8 flex-1 animate-pulse rounded bg-muted" />
     </div>
   );
 }
@@ -193,7 +190,12 @@ export default function SidebarContent() {
           </Suspense>
         </details>
       </nav>
-      <UserArea />
+      <div className="border-t p-1.5">
+        {/* Reads the session cookie, so it streams at request time. */}
+        <Suspense fallback={<UserAreaSkeleton />}>
+          <UserArea />
+        </Suspense>
+      </div>
     </div>
   );
 }

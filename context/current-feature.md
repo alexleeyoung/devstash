@@ -1,17 +1,56 @@
-# Current Feature 
+# Current Feature: Auth Phase 3 — Sign In, Register & Sign Out UI
 <!-- Feature Name and Short Description-->
 
+Replace the NextAuth default pages with custom sign-in and register pages, and show the signed-in user (avatar, name, sign out) at the bottom of the sidebar. Spec: `context/features/auth-phase-3-spec.md`.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
+- **Sign-in page (`/sign-in`)**
+  - Email and password fields
+  - "Sign in with GitHub" button
+  - Link to the register page
+  - Form validation and error display (including wrong email/password)
+- **Register page (`/register`)**
+  - Name, email, password and confirm password fields
+  - Validation: passwords match, email format
+  - Submits to `/api/auth/register`
+  - Redirects to sign-in on success
+- **Bottom of sidebar**
+  - Real session user instead of `mockUser`
+  - Avatar: GitHub `image` if present, otherwise initials from the name ("Brad Traversy" → "BT")
+  - User name
+  - Clicking the avatar opens a dropdown/up with "Sign out"
+  - Link to `/profile`
+- **Reusable avatar component** handling both the image and the initials case
+- **Testing**
+  - `/sign-in` renders the custom page
+  - GitHub sign-in works
+  - Email/password sign-in works
+  - Avatar shows (GitHub image or initials)
+  - Clicking the avatar opens the dropdown
+  - "Sign out" logs out and redirects
+  - `/register` creates an account and redirects to sign-in
+
 ## Notes 
 
 <!-- Any Extra Notes-->
+
+- Set `pages.signIn: "/sign-in"` so the proxy and NextAuth redirect there, keeping `callbackUrl` so users return to the page they asked for.
+- **Spec conflict:** it says clicking the avatar opens the dropdown *and* that clicking the icon goes to `/profile`. Proposed: the avatar opens the dropdown, and the dropdown has a "Profile" link (to `/profile`) and "Sign out". `/profile` doesn't exist yet, so that link will 404 until a later feature.
+- **Spec conflict:** testing step 4 says the avatar shows "in top bar", but the requirements put it at the bottom of the sidebar. Following the requirements (sidebar).
+- The sidebar user area today is in `src/components/layout/SidebarContent.tsx` (`mockUser` from `src/lib/mock-data.ts`, a local `getInitials`, and a Settings icon). Removing `mockUser` leaves `mock-data.ts` empty.
+- The spec says to show the name; the current design also shows the email under it — keep both.
+- Only Button, Input and Badge exist in `src/components/ui/`; a dropdown menu (shadcn `dropdown-menu`, `base-nova`) and possibly Avatar / Label / Card would be added via the shadcn CLI.
+- Sign-in and register are client forms; validate with the existing Zod schemas in `src/lib/validations/auth.ts` and show errors inline / via toast per the coding standards (no toast library is installed yet).
+- Users without a name (e.g. a GitHub account with no display name) need an initials fallback, such as the first letter of the email.
+- The dashboard data still belongs to the demo user; wiring it to the signed-in user is not in this spec.
 
 ## history 
 
