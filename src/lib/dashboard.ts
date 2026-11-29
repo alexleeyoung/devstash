@@ -1,11 +1,9 @@
 import type { ItemTypeName } from "@/lib/constants/item-types";
-import { mockCollections, mockItems, mockItemTypes } from "@/lib/mock-data";
+import { mockItems, mockItemTypes } from "@/lib/mock-data";
 
 export type DashboardItem = (typeof mockItems)[number];
-export type DashboardCollection = (typeof mockCollections)[number];
 
 const RECENT_ITEMS_LIMIT = 10;
-const RECENT_COLLECTIONS_LIMIT = 6;
 
 export function getTypeName(typeId: string): ItemTypeName {
   const type = mockItemTypes.find((t) => t.id === typeId);
@@ -18,19 +16,11 @@ export function getLastActivity(collectionId: string) {
     .reduce((latest, item) => Math.max(latest, Date.parse(item.updatedAt)), 0);
 }
 
-export function getDashboardStats() {
+export function getItemStats() {
   return {
     items: mockItems.length,
-    collections: mockCollections.length,
     favoriteItems: mockItems.filter((item) => item.isFavorite).length,
-    favoriteCollections: mockCollections.filter((c) => c.isFavorite).length,
   };
-}
-
-export function getRecentCollections() {
-  return [...mockCollections]
-    .sort((a, b) => getLastActivity(b.id) - getLastActivity(a.id))
-    .slice(0, RECENT_COLLECTIONS_LIMIT);
 }
 
 export function getPinnedItems() {

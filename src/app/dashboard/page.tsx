@@ -1,17 +1,15 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Clock, Pin } from "lucide-react";
 
-import CollectionCard from "@/components/dashboard/CollectionCard";
 import ItemCard from "@/components/dashboard/ItemCard";
-import StatsCards from "@/components/dashboard/StatsCards";
-import {
-  getPinnedItems,
-  getRecentCollections,
-  getRecentItems,
-} from "@/lib/dashboard";
+import RecentCollections, {
+  RecentCollectionsSkeleton,
+} from "@/components/dashboard/RecentCollections";
+import StatsCards, { StatsCardsSkeleton } from "@/components/dashboard/StatsCards";
+import { getPinnedItems, getRecentItems } from "@/lib/dashboard";
 
 export default function DashboardPage() {
-  const collections = getRecentCollections();
   const pinnedItems = getPinnedItems();
   const recentItems = getRecentItems();
 
@@ -24,7 +22,9 @@ export default function DashboardPage() {
         </p>
       </header>
 
-      <StatsCards />
+      <Suspense fallback={<StatsCardsSkeleton />}>
+        <StatsCards />
+      </Suspense>
 
       <section aria-labelledby="collections-heading">
         <div className="mb-4 flex items-center justify-between">
@@ -38,11 +38,9 @@ export default function DashboardPage() {
             View all
           </Link>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {collections.map((collection) => (
-            <CollectionCard key={collection.id} collection={collection} />
-          ))}
-        </div>
+        <Suspense fallback={<RecentCollectionsSkeleton />}>
+          <RecentCollections />
+        </Suspense>
       </section>
 
       {pinnedItems.length > 0 && (

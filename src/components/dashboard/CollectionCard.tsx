@@ -6,22 +6,23 @@ import {
   ITEM_TYPE_ICONS,
   ITEM_TYPE_TEXT_COLORS,
 } from "@/lib/constants/item-types";
-import { getTypeName, type DashboardCollection } from "@/lib/dashboard";
+import type { CollectionSummary } from "@/lib/db/collections";
 import { cn } from "@/lib/utils";
 
 interface CollectionCardProps {
-  collection: DashboardCollection;
+  collection: CollectionSummary;
 }
 
 export default function CollectionCard({ collection }: CollectionCardProps) {
-  const typeNames = collection.typeIds.map(getTypeName);
+  const { typeNames } = collection;
+  const primaryType = typeNames[0];
 
   return (
     <Link
       href={`/collections/${collection.id}`}
       className={cn(
         "block rounded-xl border border-l-2 bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg",
-        ITEM_TYPE_BORDER_COLORS[typeNames[0]],
+        primaryType && ITEM_TYPE_BORDER_COLORS[primaryType],
       )}
     >
       <div className="flex items-center gap-2">
@@ -34,7 +35,7 @@ export default function CollectionCard({ collection }: CollectionCardProps) {
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        {collection.itemCount} items
+        {collection.itemCount} {collection.itemCount === 1 ? "item" : "items"}
       </p>
       <p className="mt-3 line-clamp-1 text-sm text-muted-foreground">
         {collection.description}
