@@ -18,6 +18,17 @@ export type ItemTypeName =
   | "image"
   | "link";
 
+// Display order for the system types.
+export const ITEM_TYPE_NAMES: readonly ItemTypeName[] = [
+  "snippet",
+  "prompt",
+  "command",
+  "note",
+  "file",
+  "image",
+  "link",
+];
+
 export const ITEM_TYPE_ICONS: Record<ItemTypeName, LucideIcon> = {
   snippet: Code,
   prompt: Sparkles,
@@ -36,6 +47,16 @@ export const ITEM_TYPE_TEXT_COLORS: Record<ItemTypeName, string> = {
   file: "text-file",
   image: "text-image",
   link: "text-link",
+};
+
+export const ITEM_TYPE_BG_COLORS: Record<ItemTypeName, string> = {
+  snippet: "bg-snippet",
+  prompt: "bg-prompt",
+  command: "bg-command",
+  note: "bg-note",
+  file: "bg-file",
+  image: "bg-image",
+  link: "bg-link",
 };
 
 export const ITEM_TYPE_BORDER_COLORS: Record<ItemTypeName, string> = {

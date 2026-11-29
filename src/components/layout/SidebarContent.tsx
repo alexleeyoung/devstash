@@ -1,18 +1,23 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { ChevronDown, Folder, Settings, Star } from "lucide-react";
+import { ArrowRight, ChevronDown, Folder, Settings, Star } from "lucide-react";
 
 import {
+  ITEM_TYPE_BG_COLORS,
   ITEM_TYPE_ICONS,
   ITEM_TYPE_TEXT_COLORS,
   type ItemTypeName,
 } from "@/lib/constants/item-types";
-import { getLastActivity } from "@/lib/dashboard";
-import { mockCollections, mockItemTypes, mockUser } from "@/lib/mock-data";
-
-const RECENT_COLLECTIONS_LIMIT = 5;
+import { getSidebarCollections } from "@/lib/db/collections";
+import { getItemTypesWithCounts } from "@/lib/db/items";
+import { mockUser } from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
 
 const rowClass =
   "flex items-center gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+
+const groupLabelClass =
+  "px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase";
 
 function getInitials(name: string) {
   return name
@@ -21,6 +26,11 @@ function getInitials(name: string) {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+}
+
+// "snippet" -> "Snippets"
+function typeLabel(name: ItemTypeName) {
+  return `${name[0].toUpperCase()}${name.slice(1)}s`;
 }
 
 function SectionHeading({ children }: { children: string }) {
@@ -32,74 +42,103 @@ function SectionHeading({ children }: { children: string }) {
   );
 }
 
-function TypesSection() {
+function RowsSkeleton({ rows }: { rows: number }) {
   return (
-    <details open className="group">
-      <SectionHeading>Types</SectionHeading>
-      <ul className="mt-1 space-y-0.5">
-        {mockItemTypes.map((type) => {
-          const name = type.name as ItemTypeName;
-          const Icon = ITEM_TYPE_ICONS[name];
-          return (
-            <li key={type.id}>
-              <Link href={`/items/${name}s`} className={rowClass}>
-                <Icon className={`size-4 ${ITEM_TYPE_TEXT_COLORS[name]}`} />
-                <span className="flex-1">{type.label}</span>
-                <span className="text-xs text-muted-foreground">
-                  {type.itemCount}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </details>
+    <div aria-hidden className="mt-1 space-y-1.5 px-2 py-1">
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="h-5 animate-pulse rounded bg-muted" />
+      ))}
+    </div>
   );
 }
 
-function CollectionsSection() {
-  const favorites = mockCollections.filter((c) => c.isFavorite);
-  const recent = mockCollections
-    .filter((c) => !c.isFavorite)
-    .sort((a, b) => getLastActivity(b.id) - getLastActivity(a.id))
-    .slice(0, RECENT_COLLECTIONS_LIMIT);
+async function TypesList() {
+  const types = await getItemTypesWithCounts();
 
   return (
-    <details open className="group">
-      <SectionHeading>Collections</SectionHeading>
-
-      <p className="mt-2 px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        Favorites
-      </p>
-      <ul className="mt-1 space-y-0.5">
-        {favorites.map((collection) => (
-          <li key={collection.id}>
-            <Link href={`/collections/${collection.id}`} className={rowClass}>
-              <Folder className="size-4 text-muted-foreground" />
-              <span className="flex-1 truncate">{collection.name}</span>
-              <Star className="size-3.5 fill-yellow-400 text-yellow-400" />
+    <ul className="mt-1 space-y-0.5">
+      {types.map(({ id, name, itemCount }) => {
+        const Icon = ITEM_TYPE_ICONS[name];
+        return (
+          <li key={id}>
+            <Link href={`/items/${name}s`} className={rowClass}>
+              <Icon className={cn("size-4", ITEM_TYPE_TEXT_COLORS[name])} />
+              <span className="flex-1">{typeLabel(name)}</span>
+              <span className="text-xs text-muted-foreground">{itemCount}</span>
             </Link>
           </li>
-        ))}
-      </ul>
+        );
+      })}
+    </ul>
+  );
+}
 
-      <p className="mt-4 px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        Recent
-      </p>
-      <ul className="mt-1 space-y-0.5">
-        {recent.map((collection) => (
-          <li key={collection.id}>
-            <Link href={`/collections/${collection.id}`} className={rowClass}>
-              <Folder className="size-4 text-muted-foreground" />
-              <span className="flex-1 truncate">{collection.name}</span>
-              <span className="text-xs text-muted-foreground">
-                {collection.itemCount}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </details>
+async function CollectionsList() {
+  const { favorites, recent } = await getSidebarCollections();
+
+  return (
+    <>
+      {favorites.length > 0 && (
+        <>
+          <p className={cn("mt-2", groupLabelClass)}>Favorites</p>
+          <ul className="mt-1 space-y-0.5">
+            {favorites.map((collection) => (
+              <li key={collection.id}>
+                <Link href={`/collections/${collection.id}`} className={rowClass}>
+                  <Folder className="size-4 text-muted-foreground" />
+                  <span className="flex-1 truncate">{collection.name}</span>
+                  <Star
+                    aria-label="Favorite"
+                    className="size-3.5 fill-yellow-400 text-yellow-400"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {recent.length > 0 && (
+        <>
+          <p className={cn(favorites.length > 0 ? "mt-4" : "mt-2", groupLabelClass)}>
+            Recent
+          </p>
+          <ul className="mt-1 space-y-0.5">
+            {recent.map((collection) => {
+              const mainType = collection.typeNames[0];
+              return (
+                <li key={collection.id}>
+                  <Link href={`/collections/${collection.id}`} className={rowClass}>
+                    {/* Colored by the collection's most-used item type. */}
+                    <span className="flex size-4 items-center justify-center">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "size-2.5 rounded-full",
+                          mainType ? ITEM_TYPE_BG_COLORS[mainType] : "bg-muted-foreground",
+                        )}
+                      />
+                    </span>
+                    <span className="flex-1 truncate">{collection.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {collection.itemCount}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      <Link
+        href="/collections"
+        className={cn(rowClass, "mt-2 text-muted-foreground")}
+      >
+        <span className="flex-1">View all collections</span>
+        <ArrowRight className="size-3.5" />
+      </Link>
+    </>
   );
 }
 
@@ -127,9 +166,19 @@ export default function SidebarContent() {
   return (
     <div className="flex h-full flex-col">
       <nav className="flex-1 space-y-6 overflow-y-auto p-3 pt-4">
-        <TypesSection />
+        <details open className="group">
+          <SectionHeading>Types</SectionHeading>
+          <Suspense fallback={<RowsSkeleton rows={7} />}>
+            <TypesList />
+          </Suspense>
+        </details>
         <div className="border-t" />
-        <CollectionsSection />
+        <details open className="group">
+          <SectionHeading>Collections</SectionHeading>
+          <Suspense fallback={<RowsSkeleton rows={5} />}>
+            <CollectionsList />
+          </Suspense>
+        </details>
       </nav>
       <UserArea />
     </div>
