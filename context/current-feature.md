@@ -1,16 +1,25 @@
-# Current Feature 
+# Current Feature: Add Pro Badge to Sidebar
 <!-- Feature Name and Short Description-->
+Show a PRO badge next to the File and Image item types in the sidebar.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
+- Add a PRO badge to the File and Image item type rows in the sidebar Types section
+- Use the shadcn/ui Badge component
+- Keep the badge clean and subtle
+- Show the text as "PRO" in all uppercase
 
 ## Notes 
 
 <!-- Any Extra Notes-->
+- Spec: `context/features/add-pro-badge-side.md`
+- File and Image are the Pro-only types (see the project overview). The badge only labels them; Pro gating is not part of this feature.
+- The Badge component isn't installed yet. Add it with the shadcn CLI (`base-nova` style), keeping the Tailwind v4 CSS-only config.
 
 
 ## history 

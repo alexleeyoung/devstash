@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, Folder, Settings, Star } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import {
   ITEM_TYPE_BG_COLORS,
   ITEM_TYPE_ICONS,
@@ -15,6 +16,8 @@ import { cn } from "@/lib/utils";
 
 const rowClass =
   "flex items-center gap-3 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground";
+
+const PRO_TYPES: readonly ItemTypeName[] = ["file", "image"];
 
 const groupLabelClass =
   "px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase";
@@ -63,7 +66,17 @@ async function TypesList() {
           <li key={id}>
             <Link href={`/items/${name}s`} className={rowClass}>
               <Icon className={cn("size-4", ITEM_TYPE_TEXT_COLORS[name])} />
-              <span className="flex-1">{typeLabel(name)}</span>
+              <span className="flex flex-1 items-center gap-2">
+                {typeLabel(name)}
+                {PRO_TYPES.includes(name) && (
+                  <Badge
+                    variant="outline"
+                    className="h-4 px-1.5 text-[10px] font-medium tracking-wide text-muted-foreground"
+                  >
+                    PRO
+                  </Badge>
+                )}
+              </span>
               <span className="text-xs text-muted-foreground">{itemCount}</span>
             </Link>
           </li>
