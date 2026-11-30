@@ -1,5 +1,6 @@
 import { Pin, Star } from "lucide-react";
 
+import OpenItemButton from "@/components/items/OpenItemButton";
 import {
   ITEM_TYPE_BORDER_COLORS,
   ITEM_TYPE_ICONS,
@@ -25,7 +26,7 @@ export default function ItemCard({ item }: ItemCardProps) {
   return (
     <article
       className={cn(
-        "flex gap-4 rounded-xl border border-l-2 bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg",
+        "relative flex cursor-pointer gap-4 rounded-xl border border-l-2 bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg",
         ITEM_TYPE_BORDER_COLORS[typeName],
       )}
     >
@@ -69,6 +70,8 @@ export default function ItemCard({ item }: ItemCardProps) {
       >
         {dateFormatter.format(item.updatedAt)}
       </time>
+
+      <OpenItemButton itemId={item.id} title={item.title} />
     </article>
   );
 }

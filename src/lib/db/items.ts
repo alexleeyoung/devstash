@@ -22,6 +22,17 @@ export interface ItemSummary {
   updatedAt: Date;
 }
 
+// Full item for the detail drawer.
+export interface ItemDetail extends ItemSummary {
+  content: string | null;
+  url: string | null;
+  fileName: string | null;
+  fileSize: number | null;
+  language: string | null;
+  createdAt: Date;
+  collections: { id: string; name: string }[];
+}
+
 export interface ItemTypeWithCount {
   id: string;
   name: ItemTypeName;
@@ -94,6 +105,46 @@ export async function getItemsByType(
     select: ITEM_SUMMARY_SELECT,
   });
   return items.flatMap((item) => toSummary(item) ?? []);
+}
+
+const ITEM_DETAIL_SELECT = {
+  ...ITEM_SUMMARY_SELECT,
+  content: true,
+  url: true,
+  fileName: true,
+  fileSize: true,
+  language: true,
+  createdAt: true,
+  collections: {
+    select: { collection: { select: { id: true, name: true } } },
+    orderBy: { collection: { name: "asc" } },
+  },
+} as const satisfies Prisma.ItemSelect;
+
+// Scoped to the owner's email, so another user's item id returns null.
+export async function getItemDetail(
+  id: string,
+  email = DEMO_USER_EMAIL,
+): Promise<ItemDetail | null> {
+  const item = await prisma.item.findFirst({
+    where: { id, user: { email } },
+    select: ITEM_DETAIL_SELECT,
+  });
+  if (!item) return null;
+
+  const { collections, ...rest } = item;
+  const summary = toSummary(rest);
+  if (!summary) return null;
+  return {
+    ...summary,
+    content: rest.content,
+    url: rest.url,
+    fileName: rest.fileName,
+    fileSize: rest.fileSize,
+    language: rest.language,
+    createdAt: rest.createdAt,
+    collections: collections.map(({ collection }) => collection),
+  };
 }
 
 // System item types in display order, each with the user's item count

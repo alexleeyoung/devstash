@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { ItemDrawerProvider } from "@/components/items/ItemDrawerContext";
 import Sidebar from "@/components/layout/Sidebar";
 import SidebarContent from "@/components/layout/SidebarContent";
 import { SidebarProvider } from "@/components/layout/SidebarContext";
@@ -19,7 +20,9 @@ export default function AppShell({ children }: AppShellProps) {
           <Sidebar>
             <SidebarContent />
           </Sidebar>
-          <main className="flex-1 overflow-y-auto p-6">{children}</main>
+          <main className="flex-1 overflow-y-auto p-6">
+            <ItemDrawerProvider>{children}</ItemDrawerProvider>
+          </main>
         </div>
       </div>
     </SidebarProvider>

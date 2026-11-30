@@ -1,17 +1,36 @@
-# Current Feature 
+# Current Feature: Item Drawer
 <!-- Feature Name and Short Description-->
-
+Right-side slide-in drawer that opens when clicking an item card. It is the item detail view — there is no separate item page.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
+- Add the shadcn Sheet component; the drawer opens from the right
+- Clicking an `ItemCard` opens the drawer with that item's full data, on both `/dashboard` and `/items/[type]`
+- A client wrapper component manages the drawer state, since the pages are server components
+- Snappy: fetch on click, no page navigation
+- Full item detail (content, collections, language, etc.) is fetched from a new `GET /api/items/[id]` route with an auth check; its query function lives in `src/lib/db/items.ts`
+- The drawer shows a skeleton while fetching
+- Header: type icon tile, title, type badge and language badge
+- Action bar: Favorite (star, yellow when active), Pin, Copy, Edit (pencil) and Delete (trash, right-aligned)
+- Body: Description, Content, Tags, Collections and Details (Created / Updated dates)
 
 ## Notes 
 
 <!-- Any Extra Notes-->
+- Spec: `context/features/item-drawer-spec.md`; design: `context/screenshots/dashboard-ui-drawer.png`.
+- Out of scope for now: the code editor (syntax highlighting, line numbers) and other item-specific extras. Content is shown as plain preformatted text.
+- Card data (title, description, tags, etc.) is still fetched by the server components as before.
+- Sheet isn't installed yet (`src/components/ui/` has button, input, badge, avatar, dropdown-menu, label, alert-dialog); add it with the shadcn CLI (`base-nova`, base-ui) like the others.
+- `ItemCard` is a server-rendered `<article>` shared by the dashboard (Pinned, Recent Items) and `ItemGrid`; it needs to become clickable (keyboard-accessible) and open the shared drawer.
+- The spec doesn't say whether Favorite / Pin / Copy / Edit / Delete should work yet. Copy (to clipboard) is client-only; the others need mutations, Edit needs a form and Delete a confirmation — decide whether they're display-only for now.
+- Data scoping: the dashboard and `/items` list the demo user's items, but the API route requires a session. Scoping the lookup to the session user would return 404 for demo cards when someone else is signed in — decide which user the route checks against.
+- `/api/items/[id]` is a route handler, so it isn't covered by the proxy matcher; it must return 401 itself without a session (and 404 for missing / other users' items).
+- Decided: Copy works (copies the item's content or URL); Favorite / Pin / Edit / Delete are display-only until their own features. The API requires a session but looks items up for the demo user, matching the pages.
 
 ## history 
 
