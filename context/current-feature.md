@@ -1,27 +1,17 @@
 # Current Feature 
 <!-- Feature Name and Short Description-->
 
-**Auth Hardening** — fixes 3 low findings from `docs/audit-results/AUTH_SECURITY_REVIEW.md`.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
-
-completed
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
-- Deleting an account requires typing `delete` in the confirmation dialog (no password re-entry); the server action checks it too.
-- Changing the password signs out all other sessions (the current one stays signed in). Uses a `sessionVersion` counter on `User`, stored in the JWT and checked in the `jwt` callback.
-- The demo user (`demo@devstash.io`) can't delete their account.
-- Email and password inputs get maximum lengths (email 254, passwords 72).
-
 ## Notes 
 
 <!-- Any Extra Notes-->
-
-- Needs a migration (`prisma migrate dev`) for `User.sessionVersion`.
 
 ## history 
 
