@@ -1,25 +1,17 @@
-# Current Feature: Items Grid 3 Columns on Large Screens
+# Current Feature 
 <!-- Feature Name and Short Description-->
-Show the `/items/[type]` grid in 3 columns on large screens instead of 2.
+
 
 ## Status 
 <!-- Not Started || In progress || completed-->
-In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
-- `/items/[type]` grid shows 3 columns on large screens
-- Keep 1 column on mobile and 2 columns on medium screens
-- The loading skeleton uses the same column layout
-- Cards stay readable at 3 columns (title, description and date don't overlap)
 
 ## Notes 
 
 <!-- Any Extra Notes-->
-- The grid classes live in `GRID_CLASS` (`grid gap-3 md:grid-cols-2`) in `src/components/items/ItemGrid.tsx`, shared by the grid and its skeleton, so one change covers both.
-- The page content is capped at `max-w-6xl` (1152px) and the sidebar takes space at ≥1024px, so `lg` (1024px) may leave cards narrow; `xl` (1280px) may be the better breakpoint. Check both in the browser.
-- `ItemCard` puts the date on the right with `shrink-0`; at 3 columns the title and description truncate more.
 
 ## history 
 
@@ -47,3 +39,4 @@ In Progress
 - **Auth Enumeration Fixes** (completed) — Fixes two medium findings from `docs/audit-results/AUTH_SECURITY_REVIEW.md`. `POST /api/auth/register` now returns the same `201 { success: true }` for new and existing emails (also on the P2002 race) and no longer returns the user data; the password is hashed before the lookup so both paths take similar time. For an existing email, `notifyExistingAccount` sends a fresh verification link to unverified password accounts (existing 60s cooldown) and the new `sendAccountExistsEmail` ("You already have a DevStash account", Sign in link to `${APP_URL}/sign-in`) to everyone else. `authorize` in `src/auth.ts` always runs `bcrypt.compare`, against a constant 12-round `DUMMY_HASH` when the user is unknown or GitHub-only. Verified on the production server: registering `demo@devstash.io` returned 201 `{"success":true}`, and wrong-password sign-ins took 1.04–1.19 s for the demo account vs 1.05–1.13 s for an unknown email. Known gaps: the account-exists email has no per-address cooldown (register is 3 / h per IP), and forgot password / resend verification still only email real accounts, so their timing can differ.
 - **Items List View** (completed) — Per `context/features/item-list-view-spec.md`, a new protected `/items/[type]` route (added to the proxy matcher, `AppShell` layout in `src/app/items/layout.tsx`) lists the items of one system type, newest first. The URL segment is the plural slug the sidebar already linked to: new `getItemTypeSlug` / `getItemTypeFromSlug` in `lib/constants/item-types.ts` (the sidebar now builds its links with `getItemTypeSlug`); unknown slugs call `notFound()` and return a real 404. `generateStaticParams` prerenders the shell for all 7 types (`dynamicParams` isn't available under Cache Components), and `generateMetadata` sets e.g. "Snippets · DevStash". New `getItemsByType(typeName, email = DEMO_USER_EMAIL)` in `src/lib/db/items.ts` reuses `ITEM_SUMMARY_SELECT` / `toSummary` with `await connection()`; the page uses the demo user so it matches the sidebar counts. New `src/components/items/ItemGrid.tsx` renders the existing `ItemCard`s (type-colored left border) in a `grid gap-3 md:grid-cols-2`, with a skeleton and a "No notes yet." style empty state. Two dev-only insights fixed: "unstable value `new Date()` while prerendering" — `auth()` reads the time internally and the new `/items` links get prefetched, so `UserArea` (`SidebarContent.tsx`) and `ProfileContent` now `await connection()` before `auth()`; and "URL data outside of Suspense" (Partial Prefetching) — the page's `params` read moved into an `ItemsByType` child inside `<Suspense>` (header + grid, with a skeleton), so the shared shell is URL-independent. Verified on the production server: signed-out redirect with `callbackUrl`, Snippets (4, two columns, blue borders), Notes empty state, Links at 390px (one column, green borders), `/items/bogus` → 404; the user confirmed both dev insights are gone. The remaining console 404s are sidebar prefetches of the not-yet-built `/collections` routes.
 - **Vitest Unit Testing** (completed) — Unit tests for server actions and utilities only (no components or pages). Installed `vitest` 4.1.12 (5.x needs `@types/node` ≥ 22; the project is on 20). `vitest.config.mts`: Node environment (no jsdom / React plugin), `resolve.tsconfigPaths` for the `@/` alias, `include: src/**/*.test.ts`, blank `UPSTASH_*` / `RESEND_API_KEY` so tests never reach real services, `server.deps.inline: ["next-auth"]` (next-auth imports `next/server` without an extension, which plain Node can't resolve), and `mockReset` / `restoreMocks` / `unstubEnvs` — `clearMocks` alone leaked a `mockRejectedValue` into the next test. Scripts `npm test` (watch) and `npm run test:run`. Colocated tests (76): `lib/validations/auth`, `lib/rate-limit` (IP headers, retry/minutes message, fail-open), `lib/tokens`, `lib/constants/item-types` (slug round-trip), `actions/auth` (sign-in error mapping, unsafe `callbackUrl`, redirect rethrow, resend / forgot / reset flows and identical responses) and `actions/profile` (change password, delete account incl. demo guard and no sign-out on failure) with `@/auth`, `@/lib/prisma`, `next/headers`, `next/navigation`, bcrypt, email and rate limiting mocked via `vi.mock`. CLAUDE.md documents the commands and conventions. Lint and build pass.
+- **Items Grid 3 Columns on Large Screens** (completed) — `GRID_CLASS` in `src/components/items/ItemGrid.tsx` is now `grid gap-3 md:grid-cols-2 xl:grid-cols-3`, so `/items/[type]` shows 1 column on mobile, 2 from `md` and 3 from `xl`; the skeleton shares the class. `xl` (1280px) rather than `lg` because at 1024px the open sidebar leaves ~225px per card. Verified at 1280px on the production server (3 readable columns on Links); the 1024–1279px range wasn't checked at the user's request. No server actions or utilities changed, so no new unit tests; the existing 76 pass.
