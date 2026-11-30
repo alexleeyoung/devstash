@@ -1,17 +1,25 @@
-# Current Feature 
+# Current Feature: Vitest Unit Testing
 <!-- Feature Name and Short Description-->
-
+Set up Vitest for unit tests of the server actions and utilities.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
+- Install Vitest and add `test` / `test:run` npm scripts
+- `vitest.config.mts` with the `@/` alias and a Node environment (no jsdom / React Testing Library — components are out of scope)
+- Unit tests for the utilities: validation schemas, rate-limit helpers, token helpers, item-type helpers
+- Unit tests for the server actions in `src/actions/` with `@/auth`, Prisma, Next APIs and email/rate-limit modules mocked
+- No real database, Upstash or Resend calls from tests
 
 ## Notes 
 
 <!-- Any Extra Notes-->
+- Only server actions and utilities are tested; components and pages are not.
+- Next's Vitest guide (`node_modules/next/dist/docs/01-app/02-guides/testing/vitest.md`) suggests jsdom + React plugin, which only component tests need.
 
 ## history 
 

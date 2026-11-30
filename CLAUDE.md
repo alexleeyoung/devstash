@@ -24,7 +24,9 @@ read the following to get the full context of the project
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint (flat config, `eslint-config-next` core-web-vitals + typescript)
 
-No test framework is set up yet.
+- `npm test` — Vitest in watch mode; `npm run test:run` runs once
+
+Unit tests (Vitest, Node environment) cover only server actions (`src/actions/`) and utilities (`src/lib/`); components and pages aren't unit-tested. Tests are colocated as `*.test.ts` next to the source and mock `@/auth`, `@/lib/prisma`, Next APIs, email and rate limiting with `vi.mock`, so they never hit Neon, Upstash or Resend.
 
 ## Next.js version caveats
 
