@@ -27,17 +27,31 @@ export const signInSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+// bcrypt ignores bytes past 72, so longer passwords are rejected.
+const newPasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(72, "Password must be at most 72 characters");
+
+const passwordsMatch = {
+  check: (data: { password: string; confirmPassword: string }) =>
+    data.password === data.confirmPassword,
+  params: { message: "Passwords do not match", path: ["confirmPassword"] },
+};
+
 export const registerSchema = z
   .object({
     name: z.string().trim().min(1, "Name is required").max(100),
     email: emailSchema,
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .max(72, "Password must be at most 72 characters"),
+    password: newPasswordSchema,
     confirmPassword: z.string(),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+  .refine(passwordsMatch.check, passwordsMatch.params);
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(1, "This reset link is invalid"),
+    password: newPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine(passwordsMatch.check, passwordsMatch.params);

@@ -21,34 +21,66 @@ function escapeHtml(value: string) {
     .replaceAll('"', "&quot;");
 }
 
-interface VerificationEmail {
+interface LinkEmail {
   to: string;
   name: string | null;
   url: string;
 }
 
+interface LinkEmailContent {
+  kind: string;
+  subject: string;
+  intro: string;
+  linkLabel: string;
+  outro: string;
+}
+
 // Returns true when Resend accepted the email; failures are logged, not thrown,
 // so callers can carry on (users can request a new link).
-export async function sendVerificationEmail({ to, name, url }: VerificationEmail) {
+async function sendLinkEmail(
+  { to, name, url }: LinkEmail,
+  { kind, subject, intro, linkLabel, outro }: LinkEmailContent,
+) {
   const greeting = name ? `Hi ${name},` : "Hi,";
   try {
     const { error } = await getResend().emails.send({
       from: process.env.EMAIL_FROM || DEFAULT_FROM,
       to,
-      subject: "Verify your DevStash email",
-      text: `${greeting}\n\nConfirm your email address to finish setting up your DevStash account:\n${url}\n\nThe link expires in 24 hours. If you didn't create an account, you can ignore this email.`,
+      subject,
+      text: `${greeting}\n\n${intro}:\n${url}\n\n${outro}`,
       html: `<p>${escapeHtml(greeting)}</p>
-<p>Confirm your email address to finish setting up your DevStash account.</p>
-<p><a href="${escapeHtml(url)}">Verify email</a></p>
-<p>The link expires in 24 hours. If you didn't create an account, you can ignore this email.</p>`,
+<p>${escapeHtml(intro)}.</p>
+<p><a href="${escapeHtml(url)}">${escapeHtml(linkLabel)}</a></p>
+<p>${escapeHtml(outro)}</p>`,
     });
     if (error) {
-      console.error("Resend rejected the verification email", error);
+      console.error(`Resend rejected the ${kind} email`, error);
       return false;
     }
     return true;
   } catch (error) {
-    console.error("Sending the verification email failed", error);
+    console.error(`Sending the ${kind} email failed`, error);
     return false;
   }
+}
+
+export function sendVerificationEmail(email: LinkEmail) {
+  return sendLinkEmail(email, {
+    kind: "verification",
+    subject: "Verify your DevStash email",
+    intro: "Confirm your email address to finish setting up your DevStash account",
+    linkLabel: "Verify email",
+    outro: "The link expires in 24 hours. If you didn't create an account, you can ignore this email.",
+  });
+}
+
+export function sendPasswordResetEmail(email: LinkEmail) {
+  return sendLinkEmail(email, {
+    kind: "password reset",
+    subject: "Reset your DevStash password",
+    intro: "We received a request to reset your DevStash password. Choose a new one here",
+    linkLabel: "Reset password",
+    outro:
+      "The link expires in 1 hour. If you didn't ask to reset your password, you can ignore this email.",
+  });
 }

@@ -1,10 +1,11 @@
 // Deletes every user except the demo user, plus their data (accounts, sessions,
-// items, collections cascade) and pending verification tokens.
+// items, collections cascade) and pending verification / password reset tokens.
 // Dry run by default: npm run db:delete-users
 // Actually delete:     npm run db:delete-users -- --yes
 import "dotenv/config";
 
 import { prisma } from "@/lib/prisma";
+import { PASSWORD_RESET_PREFIX } from "@/lib/tokens";
 
 import { DEMO_USER } from "../prisma/seed-data";
 
@@ -36,8 +37,9 @@ async function main() {
   }
 
   const emails = users.map((user) => user.email);
+  const identifiers = [...emails, ...emails.map((email) => `${PASSWORD_RESET_PREFIX}${email}`)];
   const [tokens, deleted] = await prisma.$transaction([
-    prisma.verificationToken.deleteMany({ where: { identifier: { in: emails } } }),
+    prisma.verificationToken.deleteMany({ where: { identifier: { in: identifiers } } }),
     prisma.user.deleteMany({ where: { email: { in: emails } } }),
   ]);
   console.log(`\nDeleted ${deleted.count} user(s) and ${tokens.count} verification token(s).`);

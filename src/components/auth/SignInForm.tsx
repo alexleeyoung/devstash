@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { GitBranch } from "lucide-react";
 
@@ -29,6 +30,7 @@ export default function SignInForm() {
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
   const urlError = searchParams.get("error");
   const verified = searchParams.get("verified") === "1";
+  const passwordReset = searchParams.get("reset") === "1";
 
   const [state, formAction, pending] = useActionState(
     signInWithCredentials,
@@ -41,6 +43,9 @@ export default function SignInForm() {
     <div className="space-y-4">
       {verified && !error && (
         <FormAlert variant="success">Email verified. Sign in to continue.</FormAlert>
+      )}
+      {passwordReset && !error && (
+        <FormAlert variant="success">Password updated. Sign in with your new password.</FormAlert>
       )}
       {error && <FormAlert variant="error">{error}</FormAlert>}
       {state.unverified && state.email && <ResendVerificationForm email={state.email} />}
@@ -64,6 +69,14 @@ export default function SignInForm() {
           error={state.fieldErrors?.password}
           required
         />
+        <div className="-mt-2 flex justify-end">
+          <Link
+            href="/forgot-password"
+            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <Button type="submit" size="lg" className="w-full" disabled={pending}>
           {pending ? "Signing in..." : "Sign in"}
         </Button>

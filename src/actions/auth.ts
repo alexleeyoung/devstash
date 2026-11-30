@@ -1,13 +1,21 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { AuthError, CredentialsSignin } from "next-auth";
 
 import { EMAIL_NOT_VERIFIED, signIn, signOut } from "@/auth";
 import { sendVerificationLink } from "@/lib/email-verification";
+import {
+  RESET_LINK_ERRORS,
+  resetPasswordWithToken,
+  sendPasswordResetLink,
+  type ResetPasswordResult,
+} from "@/lib/password-reset";
 import { prisma } from "@/lib/prisma";
 import {
   emailOnlySchema,
   getFieldErrors,
+  resetPasswordSchema,
   signInSchema,
   type FieldErrors,
 } from "@/lib/validations/auth";
@@ -24,6 +32,20 @@ export interface ResendVerificationState {
   success: boolean;
   error?: string;
   message?: string;
+}
+
+export interface ForgotPasswordState {
+  success: boolean;
+  error?: string;
+  message?: string;
+}
+
+export interface ResetPasswordState {
+  success: boolean;
+  error?: string;
+  fieldErrors?: FieldErrors;
+  // The link itself can't be used, so the form should offer a new one.
+  linkInvalid?: boolean;
 }
 
 const DEFAULT_REDIRECT = "/dashboard";
@@ -105,6 +127,66 @@ export async function resendVerificationEmail(
     message:
       "If that account still needs verifying, a new link is on its way. You can request one link per minute.",
   };
+}
+
+// Same response whether or not the email has a password account, so this can't
+// be used to discover registered emails. GitHub-only users get no email.
+export async function requestPasswordReset(
+  _prev: ForgotPasswordState,
+  formData: FormData,
+): Promise<ForgotPasswordState> {
+  const parsed = emailOnlySchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) {
+    return { success: false, error: "Enter a valid email address." };
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email: parsed.data.email },
+      select: { email: true, name: true, password: true },
+    });
+    if (user?.password) {
+      await sendPasswordResetLink(user);
+    }
+  } catch (error) {
+    console.error("Requesting a password reset failed", error);
+    return { success: false, error: "Something went wrong. Please try again." };
+  }
+  return {
+    success: true,
+    message:
+      "If an account exists for that email, we sent a link to reset your password. You can request one link per minute.",
+  };
+}
+
+export async function resetPassword(
+  _prev: ResetPasswordState,
+  formData: FormData,
+): Promise<ResetPasswordState> {
+  const parsed = resetPasswordSchema.safeParse({
+    token: formData.get("token"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) {
+    const fieldErrors = getFieldErrors(parsed.error);
+    if (fieldErrors.token) {
+      return { success: false, linkInvalid: true, error: RESET_LINK_ERRORS.invalid };
+    }
+    return { success: false, fieldErrors };
+  }
+
+  let result: ResetPasswordResult;
+  try {
+    result = await resetPasswordWithToken(parsed.data.token, parsed.data.password);
+  } catch (error) {
+    console.error("Resetting the password failed", error);
+    return { success: false, error: "Something went wrong. Please try again." };
+  }
+  if (result !== "reset") {
+    return { success: false, linkInvalid: true, error: RESET_LINK_ERRORS[result] };
+  }
+  redirect("/sign-in?reset=1");
 }
 
 export async function signInWithGitHub(formData: FormData) {

@@ -1,22 +1,12 @@
-import { createHash, randomBytes } from "node:crypto";
-
 import { sendVerificationEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { PASSWORD_RESET_PREFIX, generateToken, getAppUrl, hashToken } from "@/lib/tokens";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 // Minimum gap between two verification emails to the same address.
 const RESEND_COOLDOWN_MS = 60 * 1000;
 
 export type VerifyEmailResult = "verified" | "invalid" | "expired";
-
-// Only the hash is stored, so a leaked database row can't be used as a link.
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-function getAppUrl() {
-  return (process.env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
-}
 
 interface VerificationRecipient {
   email: string;
@@ -36,7 +26,7 @@ export async function sendVerificationLink({ email, name }: VerificationRecipien
     return true;
   }
 
-  const token = randomBytes(32).toString("base64url");
+  const token = generateToken();
   await prisma.$transaction([
     prisma.verificationToken.deleteMany({ where: { identifier: email } }),
     prisma.verificationToken.create({
@@ -56,7 +46,8 @@ export async function verifyEmailToken(token: string): Promise<VerifyEmailResult
   const record = await prisma.verificationToken.findUnique({
     where: { token: hashToken(token) },
   });
-  if (!record) {
+  // A password reset token must not verify an email.
+  if (!record || record.identifier.startsWith(PASSWORD_RESET_PREFIX)) {
     return "invalid";
   }
   if (record.expires.getTime() < Date.now()) {
