@@ -1,17 +1,27 @@
-# Current Feature 
-<!-- Feature Name and Short Description-->
+# Current Feature: Profile Page
 
+Profile page with user info, usage stats, change password and delete account. Spec: `context/features/profile-spec.md`.
 
 ## Status 
-<!-- Not Started || In progress || completed-->
+
+In Progress
 
 ## Goals 
 
-<!-- Golas and requirements -->
+- `/profile` route, protected (requires authentication)
+- User info: email, name, avatar (GitHub image or initials), account creation date
+- Usage stats: total items, total collections, and a per-type breakdown (snippets, prompts, commands, notes, files, images, links)
+- Change password — shown only for email/password users (not GitHub-only)
+- Delete account with a confirmation dialog
+- Follow existing codebase patterns for data fetching and components
 
 ## Notes 
 
-<!-- Any Extra Notes-->
+- Avatar: reuse the existing `UserAvatar` (`src/components/shared/`) — GitHub `image`, otherwise initials from name/email
+- The sidebar `UserMenu` already links to `/profile` (not built yet)
+- The proxy matcher currently only covers `/dashboard/:path*`, so `/profile` must be added to it
+- Data helpers still query the demo user (`DEMO_USER_EMAIL`); profile stats should use the session user
+- "Email user" = user has a `password` set
 
 ## history 
 

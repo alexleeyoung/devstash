@@ -33,6 +33,11 @@ export function isItemTypeName(name: string): name is ItemTypeName {
   return (ITEM_TYPE_NAMES as readonly string[]).includes(name);
 }
 
+// "snippet" -> "Snippets"
+export function getItemTypeLabel(name: ItemTypeName) {
+  return `${name[0].toUpperCase()}${name.slice(1)}s`;
+}
+
 export const ITEM_TYPE_ICONS: Record<ItemTypeName, LucideIcon> = {
   snippet: Code,
   prompt: Sparkles,

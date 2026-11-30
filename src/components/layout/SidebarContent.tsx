@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import UserMenu from "@/components/layout/UserMenu";
 import { Badge } from "@/components/ui/badge";
 import {
+  getItemTypeLabel,
   ITEM_TYPE_BG_COLORS,
   ITEM_TYPE_ICONS,
   ITEM_TYPE_TEXT_COLORS,
@@ -22,11 +23,6 @@ const PRO_TYPES: readonly ItemTypeName[] = ["file", "image"];
 
 const groupLabelClass =
   "px-2 text-xs font-medium tracking-wide text-muted-foreground uppercase";
-
-// "snippet" -> "Snippets"
-function typeLabel(name: ItemTypeName) {
-  return `${name[0].toUpperCase()}${name.slice(1)}s`;
-}
 
 function SectionHeading({ children }: { children: string }) {
   return (
@@ -59,7 +55,7 @@ async function TypesList() {
             <Link href={`/items/${name}s`} className={rowClass}>
               <Icon className={cn("size-4", ITEM_TYPE_TEXT_COLORS[name])} />
               <span className="flex flex-1 items-center gap-2">
-                {typeLabel(name)}
+                {getItemTypeLabel(name)}
                 {PRO_TYPES.includes(name) && (
                   <Badge
                     variant="outline"
