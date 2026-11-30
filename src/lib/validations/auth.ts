@@ -29,6 +29,9 @@ export function getFieldErrors(error: z.ZodError): FieldErrors {
 
 export const emailOnlySchema = z.object({ email: emailSchema });
 
+// Token from the pending_takeover cookie, handed to the takeover provider.
+export const takeoverTokenSchema = z.object({ token: z.string().min(1).max(128) });
+
 export const signInSchema = z.object({
   email: emailSchema,
   password: passwordInputSchema.min(1, "Password is required"),

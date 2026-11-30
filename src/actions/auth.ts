@@ -4,8 +4,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthError, CredentialsSignin } from "next-auth";
 
-import { EMAIL_NOT_VERIFIED, RateLimited, signIn, signOut } from "@/auth";
+import { EMAIL_NOT_VERIFIED, RateLimited, auth, signIn, signOut } from "@/auth";
 import { sendVerificationLink } from "@/lib/email-verification";
+import { getDeviceId } from "@/lib/session/device";
+import { revokeDeviceSessions } from "@/lib/session/session-service";
 import { getClientIp, getRateLimitMessage, rateLimit } from "@/lib/rate-limit";
 import {
   RESET_LINK_ERRORS,
@@ -218,5 +220,15 @@ export async function signInWithGitHub(formData: FormData) {
 }
 
 export async function signOutUser() {
+  const session = await auth();
+  const deviceId = await getDeviceId();
+  if (session?.user?.id && deviceId) {
+    try {
+      await revokeDeviceSessions(session.user.id, deviceId, "logout");
+    } catch (error) {
+      // Signing out still clears the cookie; the row just stays open until replaced.
+      console.error("Revoking the session on sign-out failed", error);
+    }
+  }
   await signOut({ redirectTo: "/sign-in" });
 }

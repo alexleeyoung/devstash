@@ -6,7 +6,8 @@ export type RateLimitAction =
   | "register"
   | "forgotPassword"
   | "resetPassword"
-  | "resendVerification";
+  | "resendVerification"
+  | "takeover";
 
 interface RateLimitRule {
   requests: number;
@@ -19,6 +20,7 @@ const RATE_LIMIT_RULES: Record<RateLimitAction, RateLimitRule> = {
   forgotPassword: { requests: 3, window: "1 h" },
   resetPassword: { requests: 5, window: "15 m" },
   resendVerification: { requests: 3, window: "15 m" },
+  takeover: { requests: 5, window: "15 m" },
 };
 
 export interface RateLimitResult {

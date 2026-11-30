@@ -1,6 +1,12 @@
 import { sendVerificationEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
-import { PASSWORD_RESET_PREFIX, generateToken, getAppUrl, hashToken } from "@/lib/tokens";
+import {
+  PASSWORD_RESET_PREFIX,
+  TAKEOVER_PREFIX,
+  generateToken,
+  getAppUrl,
+  hashToken,
+} from "@/lib/tokens";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 // Minimum gap between two verification emails to the same address.
@@ -46,8 +52,12 @@ export async function verifyEmailToken(token: string): Promise<VerifyEmailResult
   const record = await prisma.verificationToken.findUnique({
     where: { token: hashToken(token) },
   });
-  // A password reset token must not verify an email.
-  if (!record || record.identifier.startsWith(PASSWORD_RESET_PREFIX)) {
+  // Password reset and takeover tokens must not verify an email.
+  if (
+    !record ||
+    record.identifier.startsWith(PASSWORD_RESET_PREFIX) ||
+    record.identifier.startsWith(TAKEOVER_PREFIX)
+  ) {
     return "invalid";
   }
   if (record.expires.getTime() < Date.now()) {

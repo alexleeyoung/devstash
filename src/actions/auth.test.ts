@@ -7,8 +7,11 @@ import {
   resetPassword,
   signInWithCredentials,
   signInWithGitHub,
+  signOutUser,
 } from "@/actions/auth";
-import { RateLimited, signIn } from "@/auth";
+import { RateLimited, auth, signIn, signOut } from "@/auth";
+import { getDeviceId } from "@/lib/session/device";
+import { revokeDeviceSessions } from "@/lib/session/session-service";
 import { sendVerificationLink } from "@/lib/email-verification";
 import { RESET_LINK_ERRORS, resetPasswordWithToken, sendPasswordResetLink } from "@/lib/password-reset";
 import { prisma } from "@/lib/prisma";
@@ -35,10 +38,15 @@ vi.mock("@/auth", async () => {
   return {
     EMAIL_NOT_VERIFIED: "email_not_verified",
     RateLimited,
+    auth: vi.fn(),
     signIn: vi.fn(),
     signOut: vi.fn(),
   };
 });
+
+vi.mock("@/lib/session/device", () => ({ getDeviceId: vi.fn() }));
+
+vi.mock("@/lib/session/session-service", () => ({ revokeDeviceSessions: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: { user: { findUnique: vi.fn() } },
@@ -138,6 +146,24 @@ describe("signInWithGitHub", () => {
   it("passes a safe callbackUrl", async () => {
     await signInWithGitHub(form({ callbackUrl: "//evil.com" }));
     expect(signIn).toHaveBeenCalledWith("github", { redirectTo: "/dashboard" });
+  });
+});
+
+describe("signOutUser", () => {
+  it("revokes this device's session with reason logout, then signs out", async () => {
+    vi.mocked(auth).mockResolvedValue({ user: { id: "user-1" }, expires: "" } as never);
+    vi.mocked(getDeviceId).mockResolvedValue("device-a");
+    await signOutUser();
+    expect(revokeDeviceSessions).toHaveBeenCalledWith("user-1", "device-a", "logout");
+    expect(signOut).toHaveBeenCalledWith({ redirectTo: "/sign-in" });
+  });
+
+  it("still signs out when revoking fails", async () => {
+    vi.mocked(auth).mockResolvedValue({ user: { id: "user-1" }, expires: "" } as never);
+    vi.mocked(getDeviceId).mockResolvedValue("device-a");
+    vi.mocked(revokeDeviceSessions).mockRejectedValue(new Error("db down"));
+    await signOutUser();
+    expect(signOut).toHaveBeenCalledWith({ redirectTo: "/sign-in" });
   });
 });
 

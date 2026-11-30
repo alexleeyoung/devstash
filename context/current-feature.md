@@ -1,17 +1,35 @@
-# Current Feature 
-<!-- Feature Name and Short Description-->
+# Current Feature: Single Active Session (One Device at a Time)
 
+A user can only be signed in on one device at a time. Signing in on a second device while another session is active asks whether to continue there; confirming revokes the old session, and the old device shows "Your account was opened on another device" and is signed out. Spec: `context/features/single-active-session.md` (adapted to this project's stack below).
 
 ## Status 
-<!-- Not Started || In progress || completed-->
+
+In Progress
 
 ## Goals 
 
-<!-- Golas and requirements -->
+- **Database (Prisma, not Drizzle)** — new `UserSession` model (`user_sessions`) in `prisma/schema.prisma`: `id` (cuid), `userId` (FK → users, cascade), `deviceId`, `deviceName`, `ipAddress?`, `createdAt`, `lastSeenAt`, `revokedAt?`, `revokedReason?` (Prisma enum `replaced | logout | expired`), index on `(userId, revokedAt)`. Don't touch `User` beyond the relation field. Migration via `npx prisma migrate dev --name add_user_sessions`.
+- **Device identification** — `src/lib/session/device.ts`: `getOrCreateDeviceId()` (`device_id` cookie: httpOnly, secure in production, sameSite=lax, 1 year) and `getDeviceName()` ("Chrome on Windows") from the user agent.
+- **Session service** — `src/lib/session/session-service.ts`: `getActiveSession(userId)` (not revoked, `lastSeenAt` within ~2 min), `createSession`, `revokeOtherSessions(userId, keepSessionId, reason)`, `validateSession(sessionId)` → `{ valid: true } | { valid: false, reason }`, `touchSession(sessionId)`. "Revoke old + create new" runs in one transaction so two simultaneous logins can't both win.
+- **Sign-in flow** — on sign-in with an active session on a different device, don't complete the login; ask to take over. Same `deviceId` never triggers the prompt. The session id is stored in the JWT.
+- **Takeover UI** — shadcn AlertDialog "Account already in use" / "Your account is open on {deviceName}. Do you want to use it on this device instead? The other device will be logged out." with Cancel / "Yes, continue here" → dashboard.
+- **Old device detection** — `GET /api/session/status` (validates, touches `lastSeenAt`, returns `{ valid, reason }`) and a client `SessionWatcher` in `AppShell` polling every 15 s plus on focus / visibility change; on `replaced` → Sonner toast, sign out, redirect to `/sign-in?reason=replaced`, which shows the same message.
+- **Server-side protection** — revoked sessions are rejected server-side even if polling is blocked (pages and every authenticated server action).
+- **Logout** — `signOutUser` revokes the session with reason `logout`.
+- **Tests (Vitest)** — `session-service.test.ts` (active window, revoke, validate) and sign-in tests (different device → takeover required, same device → direct, takeover revokes the old session), with `@/lib/prisma` mocked.
 
 ## Notes 
 
-<!-- Any Extra Notes-->
+- Spec → project mapping: Drizzle / `src/db/schema.ts` / drizzle-kit → Prisma 7 schema + `prisma migrate dev`; `middleware.ts` → `src/proxy.ts`; `/login` → `/sign-in`; `login-form.tsx` → `SignInForm.tsx`; `loginAction` → existing `signInWithCredentials` in `src/actions/auth.ts`. `@neondatabase/serverless`, `zod`, `sonner` and `alert-dialog` are already installed.
+- The existing `sessions` table is NextAuth's (unused with JWT strategy); the new table is separate to avoid confusion.
+- The existing `sessionVersion` check in the `jwt` callback of `src/auth.ts` is the natural place for the per-request session check, so every `auth()` call (pages and server actions) is covered without adding a check to each action.
+- The proxy is deliberately Prisma-free, so it can't check revocation; pages/actions via `auth()` do.
+- **Decided — takeover flow:** any sign-in (credentials or GitHub) creates a *pending* session when another device is active, then redirects to a new `/continue-session` page with the AlertDialog. "Yes, continue here" activates it and revokes the others (`replaced`) in one transaction; Cancel revokes the pending session and signs out. Pending sessions can't use protected pages or actions. The password is never kept client-side or re-sent.
+- **Decided — demo user:** `demo@devstash.io` is exempt from the single-session rule.
+- **Decided — UA parsing:** use `userAgent()` from `next/server` instead of `ua-parser-js` (v2 is AGPL; no new dependency).
+- `lastSeenAt` writes are throttled (~60 s) so polling and every `auth()` call don't write to Neon each time. Polling pauses while the tab is hidden, so idle tabs don't keep Neon awake.
+- Rate-limit the takeover confirm like the other auth actions.
+- Implemented: the pending request is a hashed, single-use, 5-minute `takeover:<userId>` row in `VerificationToken` plus an httpOnly `pending_takeover` cookie (no half-signed-in session); an internal `takeover` Credentials provider finishes the sign-in. Callbacks live in `src/lib/session/auth-callbacks.ts` (testable). `SessionGuard` in `AppShell` redirects revoked sessions server-side. The `jwt` check fails open on DB errors for existing tokens (sign-in still fails closed). Tokens issued before this feature have no session id, so everyone except the demo user signs in once more after deploy.
 
 ## history 
 

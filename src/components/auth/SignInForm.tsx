@@ -14,6 +14,7 @@ import FormAlert from "@/components/auth/FormAlert";
 import FormField from "@/components/auth/FormField";
 import ResendVerificationForm from "@/components/auth/ResendVerificationForm";
 import { Button } from "@/components/ui/button";
+import { SESSION_REPLACED_MESSAGE } from "@/lib/session/messages";
 
 const INITIAL_STATE: SignInState = { success: false };
 
@@ -31,6 +32,7 @@ export default function SignInForm() {
   const urlError = searchParams.get("error");
   const verified = searchParams.get("verified") === "1";
   const passwordReset = searchParams.get("reset") === "1";
+  const sessionReplaced = searchParams.get("reason") === "replaced";
 
   const [state, formAction, pending] = useActionState(
     signInWithCredentials,
@@ -46,6 +48,9 @@ export default function SignInForm() {
       )}
       {passwordReset && !error && (
         <FormAlert variant="success">Password updated. Sign in with your new password.</FormAlert>
+      )}
+      {sessionReplaced && !error && (
+        <FormAlert variant="error">{`${SESSION_REPLACED_MESSAGE} You were signed out here.`}</FormAlert>
       )}
       {error && <FormAlert variant="error">{error}</FormAlert>}
       {state.unverified && state.email && <ResendVerificationForm email={state.email} />}

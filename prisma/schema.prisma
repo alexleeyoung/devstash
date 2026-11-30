@@ -30,10 +30,41 @@ model User {
   items       Item[]
   collections Collection[]
   itemTypes   ItemType[]
-  accounts    Account[]
-  sessions    Session[]
+  accounts     Account[]
+  sessions     Session[]
+  userSessions UserSession[]
 
   @@map("users")
+}
+
+// ============================================
+// USER SESSION (one active device per user)
+// ============================================
+enum SessionRevokedReason {
+  replaced
+  logout
+  expired
+}
+
+// One row per sign-in, referenced from the JWT. Separate from NextAuth's
+// Session model, which stays unused with the JWT strategy.
+model UserSession {
+  id            String                @id @default(cuid())
+  userId        String
+  // Random id from the httpOnly device_id cookie.
+  deviceId      String
+  deviceName    String
+  ipAddress     String?
+  createdAt     DateTime              @default(now())
+  lastSeenAt    DateTime              @default(now())
+  revokedAt     DateTime?
+  revokedReason SessionRevokedReason?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([deviceId])
+  @@map("user_sessions")
 }
 
 // ============================================

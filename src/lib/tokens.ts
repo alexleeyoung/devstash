@@ -4,6 +4,9 @@ import { createHash, randomBytes } from "node:crypto";
 // never mix with email verification rows (identifier = plain email).
 export const PASSWORD_RESET_PREFIX = "reset:";
 
+// Prefix for "continue on this device" rows (identifier = takeover:<userId>).
+export const TAKEOVER_PREFIX = "takeover:";
+
 export function generateToken() {
   return randomBytes(32).toString("base64url");
 }
