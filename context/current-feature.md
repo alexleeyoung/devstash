@@ -1,17 +1,38 @@
-# Current Feature 
+# Current Feature: Rate Limiting for Auth
 <!-- Feature Name and Short Description-->
 
+Rate limit the auth flows to stop brute force, credential stuffing and abuse of email-sending endpoints (spec: `context/features/rate-limiting-spec.md`).
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
 
+- Reusable `src/lib/rate-limit.ts` using Upstash Redis + `@upstash/ratelimit` (sliding window), returning `{ success, remaining, reset }`.
+- IP from `x-forwarded-for` (Vercel) or the request; combine IP + email where the spec says so.
+- Limits:
+  - Login: 5 / 15 min, by IP + email
+  - Register: 3 / 1 hour, by IP
+  - Forgot password: 3 / 1 hour, by IP
+  - Reset password: 5 / 15 min, by IP
+  - Resend verification: 3 / 15 min, by IP + email
+- API routes return 429 with `{ error: "Too many attempts. Please try again in X minutes." }` and a `Retry-After` header.
+- The frontend shows a user-friendly error message.
+- Fail open (allow the request) if Upstash is unavailable or not configured.
+- Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to `.env.example`.
+
 ## Notes 
 
 <!-- Any Extra Notes-->
+
+- The spec lists API routes, but only `/api/auth/register` is an API route here. Login, forgot password, reset password and resend verification are server actions in `src/actions/auth.ts`, so they get limited inside the action (IP via `headers()`) and return the same error message in their `{ success, error }` state instead of a 429.
+- Login goes through `signInWithCredentials`, so limiting it there covers the custom sign-in form. A direct POST to `/api/auth/callback/credentials` bypasses the action; limiting inside `authorize` covers both but has no access to a clean 429.
+- The spec says "toast", but no toast library is installed yet; the forms already show errors with `FormAlert`.
+- Needs an Upstash account and the two env vars; Upstash free tier is 10k requests/day.
 
 ## history 
 

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { sendVerificationLink } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
+import { getClientIp, getRateLimitMessage, getRetryAfterSeconds, rateLimit } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validations/auth";
 
 const BCRYPT_ROUNDS = 12;
@@ -14,11 +15,18 @@ interface RegisterResponse {
   error?: string;
 }
 
-function respond(body: RegisterResponse, status: number) {
-  return NextResponse.json(body, { status });
+function respond(body: RegisterResponse, status: number, headers?: HeadersInit) {
+  return NextResponse.json(body, { status, headers });
 }
 
 export async function POST(request: Request) {
+  const limit = await rateLimit("register", getClientIp(request.headers));
+  if (!limit.success) {
+    return respond({ success: false, error: getRateLimitMessage(limit.reset) }, 429, {
+      "Retry-After": String(getRetryAfterSeconds(limit.reset)),
+    });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

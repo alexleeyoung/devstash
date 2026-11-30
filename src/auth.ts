@@ -6,12 +6,23 @@ import GitHub from "next-auth/providers/github";
 
 import authConfig, { CREDENTIALS_FIELDS } from "@/auth.config";
 import { prisma } from "@/lib/prisma";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { signInSchema } from "@/lib/validations/auth";
 
 export const EMAIL_NOT_VERIFIED = "email_not_verified";
 
+export const RATE_LIMITED = "rate_limited";
+
 class EmailNotVerified extends CredentialsSignin {
   code = EMAIL_NOT_VERIFIED;
+}
+
+export class RateLimited extends CredentialsSignin {
+  code = RATE_LIMITED;
+
+  constructor(public readonly reset: number) {
+    super();
+  }
 }
 
 export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
@@ -22,10 +33,17 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
     GitHub,
     Credentials({
       credentials: CREDENTIALS_FIELDS,
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const parsed = signInSchema.safeParse(credentials);
         if (!parsed.success) {
           return null;
+        }
+
+        // Checked here, not in the sign-in action, so direct POSTs to
+        // /api/auth/callback/credentials are limited too. Runs before bcrypt.
+        const limit = await rateLimit("login", getClientIp(request.headers), parsed.data.email);
+        if (!limit.success) {
+          throw new RateLimited(limit.reset);
         }
 
         const user = await prisma.user.findUnique({

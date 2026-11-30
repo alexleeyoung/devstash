@@ -1,10 +1,12 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AuthError, CredentialsSignin } from "next-auth";
 
-import { EMAIL_NOT_VERIFIED, signIn, signOut } from "@/auth";
+import { EMAIL_NOT_VERIFIED, RateLimited, signIn, signOut } from "@/auth";
 import { sendVerificationLink } from "@/lib/email-verification";
+import { getClientIp, getRateLimitMessage, rateLimit } from "@/lib/rate-limit";
 import {
   RESET_LINK_ERRORS,
   resetPasswordWithToken,
@@ -50,6 +52,10 @@ export interface ResetPasswordState {
 
 const DEFAULT_REDIRECT = "/dashboard";
 
+async function getRequestIp() {
+  return getClientIp(await headers());
+}
+
 // Only same-site relative paths, so callbackUrl can't send users to another site.
 function safeRedirect(value: FormDataEntryValue | null) {
   return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
@@ -75,6 +81,9 @@ export async function signInWithCredentials(
       redirectTo: safeRedirect(formData.get("callbackUrl")),
     });
   } catch (error) {
+    if (error instanceof RateLimited) {
+      return { success: false, email: parsed.data.email, error: getRateLimitMessage(error.reset) };
+    }
     if (error instanceof CredentialsSignin && error.code === EMAIL_NOT_VERIFIED) {
       return {
         success: false,
@@ -110,6 +119,11 @@ export async function resendVerificationEmail(
     return { success: false, error: "Enter a valid email address." };
   }
 
+  const limit = await rateLimit("resendVerification", await getRequestIp(), parsed.data.email);
+  if (!limit.success) {
+    return { success: false, error: getRateLimitMessage(limit.reset) };
+  }
+
   try {
     const user = await prisma.user.findUnique({
       where: { email: parsed.data.email },
@@ -138,6 +152,11 @@ export async function requestPasswordReset(
   const parsed = emailOnlySchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) {
     return { success: false, error: "Enter a valid email address." };
+  }
+
+  const limit = await rateLimit("forgotPassword", await getRequestIp());
+  if (!limit.success) {
+    return { success: false, error: getRateLimitMessage(limit.reset) };
   }
 
   try {
@@ -174,6 +193,11 @@ export async function resetPassword(
       return { success: false, linkInvalid: true, error: RESET_LINK_ERRORS.invalid };
     }
     return { success: false, fieldErrors };
+  }
+
+  const limit = await rateLimit("resetPassword", await getRequestIp());
+  if (!limit.success) {
+    return { success: false, error: getRateLimitMessage(limit.reset) };
   }
 
   let result: ResetPasswordResult;
