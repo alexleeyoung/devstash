@@ -23,7 +23,20 @@ describe("hashToken", () => {
 describe("getAppUrl", () => {
   it("defaults to localhost:3000", () => {
     vi.stubEnv("APP_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
     expect(getAppUrl()).toBe("http://localhost:3000");
+  });
+
+  it("falls back to the Vercel production domain over https", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "devstash.vercel.app");
+    expect(getAppUrl()).toBe("https://devstash.vercel.app");
+  });
+
+  it("prefers APP_URL over the Vercel domain", () => {
+    vi.stubEnv("APP_URL", "https://devstash.io");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "devstash.vercel.app");
+    expect(getAppUrl()).toBe("https://devstash.io");
   });
 
   it("strips trailing slashes", () => {

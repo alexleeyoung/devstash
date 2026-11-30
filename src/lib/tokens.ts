@@ -16,6 +16,12 @@ export function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+// APP_URL wins; on Vercel, VERCEL_PROJECT_PRODUCTION_URL (a bare hostname set
+// by Vercel) keeps email links off localhost when APP_URL is missing.
 export function getAppUrl() {
-  return (process.env.APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const url =
+    process.env.APP_URL ||
+    (vercelHost ? `https://${vercelHost}` : "http://localhost:3000");
+  return url.replace(/\/+$/, "");
 }
