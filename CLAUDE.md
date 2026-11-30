@@ -44,3 +44,19 @@ This Next.js version differs from older training data (see AGENTS.md). Before wr
 - `src/app/` — App Router routes (`layout.tsx`, `page.tsx`, `globals.css`)
 - `public/` — static assets (currently empty)
 - Import alias: `@/*` → `src/*`
+
+## Neon MCP
+
+When using the Neon MCP server, always target the DevStash database unless I say otherwise:
+
+- **Project:** `devstah` — id `lively-dust-56442844`
+- **Branch:** `development` — id `br-old-fog-bdvej8gm`
+- **Database:** `neondb`
+
+Rules:
+
+- Always pass `project_id: "lively-dust-56442844"` and `branch_id: "br-old-fog-bdvej8gm"` explicitly. Never omit `branch_id`, because omitting it targets the default `production` branch.
+- Only touch the `production` branch (`br-withered-truth-bdb65buf`) when I explicitly ask for production.
+- Read-only queries (SELECT, describe, list) are fine without asking.
+- Ask before any write or destructive SQL (INSERT/UPDATE/DELETE/DROP/ALTER) or branch changes.
+- Never change the schema through the MCP. Schema changes go through `npx prisma migrate dev` (see Database in coding-standards.md).

@@ -43,3 +43,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local MCP config (contains keys) and Playwright MCP output
+.mcp.json
+.playwright-mcp/
