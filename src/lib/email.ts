@@ -74,6 +74,20 @@ export function sendVerificationEmail(email: LinkEmail) {
   });
 }
 
+// Sent when someone registers with an email that already has an account, so the
+// register response can be identical for new and existing emails.
+export function sendAccountExistsEmail(email: LinkEmail) {
+  return sendLinkEmail(email, {
+    kind: "account exists",
+    subject: "You already have a DevStash account",
+    intro:
+      "Someone tried to create a DevStash account with this email, but you already have one. Sign in here",
+    linkLabel: "Sign in",
+    outro:
+      "Forgot your password? Use \"Forgot password?\" on the sign-in page. If this wasn't you, you can ignore this email.",
+  });
+}
+
 export function sendPasswordResetEmail(email: LinkEmail) {
   return sendLinkEmail(email, {
     kind: "password reset",

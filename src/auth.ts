@@ -13,6 +13,10 @@ export const EMAIL_NOT_VERIFIED = "email_not_verified";
 
 export const RATE_LIMITED = "rate_limited";
 
+// bcrypt hash (12 rounds, same cost as real ones) of a random string nobody knows,
+// compared against when there's no real hash so every sign-in takes the same time.
+const DUMMY_HASH = "$2b$12$96n0Cbk1Q/fhk31W5FCEXu918sVgmgIWMFBCVWmEVFLDsqpLBmEBC";
+
 class EmailNotVerified extends CredentialsSignin {
   code = EMAIL_NOT_VERIFIED;
 }
@@ -49,13 +53,10 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         const user = await prisma.user.findUnique({
           where: { email: parsed.data.email },
         });
+        // Always run bcrypt so unknown emails take as long as registered ones.
         // GitHub-only users have no password and can't use credentials sign-in.
-        if (!user?.password) {
-          return null;
-        }
-
-        const valid = await bcrypt.compare(parsed.data.password, user.password);
-        if (!valid) {
+        const valid = await bcrypt.compare(parsed.data.password, user?.password ?? DUMMY_HASH);
+        if (!user?.password || !valid) {
           return null;
         }
         // Checked after the password, so it can't reveal which emails are registered.
