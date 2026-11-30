@@ -1,17 +1,13 @@
 # Current Feature 
 <!-- Feature Name and Short Description-->
-**App URL Vercel Fallback** — Email links (verification, password reset, account exists) pointed to `http://localhost:3000` in production because `APP_URL` wasn't set on Vercel. `getAppUrl()` now falls back to Vercel's production domain.
+
 
 ## Status 
 <!-- Not Started || In progress || completed-->
-completed
 
 ## Goals 
 
 <!-- Golas and requirements -->
-- `getAppUrl()` order: `APP_URL` → `https://${VERCEL_PROJECT_PRODUCTION_URL}` → `http://localhost:3000`
-- Trailing slashes still stripped
-- Unit tests for each case in `src/lib/tokens.test.ts`
 
 ## Notes 
 
