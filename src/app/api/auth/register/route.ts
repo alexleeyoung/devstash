@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 
 import { Prisma } from "@/generated/prisma/client";
+import { sendVerificationLink } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validations/auth";
 
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
       data: { name, email, password: await bcrypt.hash(password, BCRYPT_ROUNDS) },
       select: { id: true, name: true, email: true },
     });
+    // A failed send still counts as a successful registration: users can request a new link.
+    await sendVerificationLink(user);
     return respond({ success: true, data: user }, 201);
   } catch (error) {
     // Two registrations for the same email can race past the check above.

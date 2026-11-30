@@ -1,12 +1,18 @@
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import GitHub from "next-auth/providers/github";
 
 import authConfig, { CREDENTIALS_FIELDS } from "@/auth.config";
 import { prisma } from "@/lib/prisma";
 import { signInSchema } from "@/lib/validations/auth";
+
+export const EMAIL_NOT_VERIFIED = "email_not_verified";
+
+class EmailNotVerified extends CredentialsSignin {
+  code = EMAIL_NOT_VERIFIED;
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -33,6 +39,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const valid = await bcrypt.compare(parsed.data.password, user.password);
         if (!valid) {
           return null;
+        }
+        // Checked after the password, so it can't reveal which emails are registered.
+        if (!user.emailVerified) {
+          throw new EmailNotVerified();
         }
 
         return { id: user.id, name: user.name, email: user.email, image: user.image };

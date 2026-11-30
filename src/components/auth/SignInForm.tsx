@@ -11,6 +11,7 @@ import {
 } from "@/actions/auth";
 import FormAlert from "@/components/auth/FormAlert";
 import FormField from "@/components/auth/FormField";
+import ResendVerificationForm from "@/components/auth/ResendVerificationForm";
 import { Button } from "@/components/ui/button";
 
 const INITIAL_STATE: SignInState = { success: false };
@@ -27,7 +28,7 @@ export default function SignInForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
   const urlError = searchParams.get("error");
-  const registered = searchParams.get("registered") === "1";
+  const verified = searchParams.get("verified") === "1";
 
   const [state, formAction, pending] = useActionState(
     signInWithCredentials,
@@ -38,10 +39,11 @@ export default function SignInForm() {
 
   return (
     <div className="space-y-4">
-      {registered && !error && (
-        <FormAlert variant="success">Account created. Sign in to continue.</FormAlert>
+      {verified && !error && (
+        <FormAlert variant="success">Email verified. Sign in to continue.</FormAlert>
       )}
       {error && <FormAlert variant="error">{error}</FormAlert>}
+      {state.unverified && state.email && <ResendVerificationForm email={state.email} />}
 
       <form action={formAction} noValidate className="space-y-4">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />

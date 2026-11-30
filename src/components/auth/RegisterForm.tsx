@@ -43,7 +43,7 @@ export default function RegisterForm() {
         setError(result.error ?? "Registration failed. Please try again.");
         return;
       }
-      router.push("/sign-in?registered=1");
+      router.push(`/check-email?email=${encodeURIComponent(parsed.data.email)}`);
     } catch {
       setError("Could not reach the server. Please try again.");
     } finally {

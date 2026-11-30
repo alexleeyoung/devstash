@@ -20,6 +20,8 @@ export function getFieldErrors(error: z.ZodError): FieldErrors {
   return errors;
 }
 
+export const emailOnlySchema = z.object({ email: emailSchema });
+
 export const signInSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Password is required"),
