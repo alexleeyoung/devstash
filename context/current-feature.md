@@ -1,17 +1,25 @@
-# Current Feature 
+# Current Feature: Items Grid 3 Columns on Large Screens
 <!-- Feature Name and Short Description-->
-
+Show the `/items/[type]` grid in 3 columns on large screens instead of 2.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
+- `/items/[type]` grid shows 3 columns on large screens
+- Keep 1 column on mobile and 2 columns on medium screens
+- The loading skeleton uses the same column layout
+- Cards stay readable at 3 columns (title, description and date don't overlap)
 
 ## Notes 
 
 <!-- Any Extra Notes-->
+- The grid classes live in `GRID_CLASS` (`grid gap-3 md:grid-cols-2`) in `src/components/items/ItemGrid.tsx`, shared by the grid and its skeleton, so one change covers both.
+- The page content is capped at `max-w-6xl` (1152px) and the sidebar takes space at ≥1024px, so `lg` (1024px) may leave cards narrow; `xl` (1280px) may be the better breakpoint. Check both in the browser.
+- `ItemCard` puts the date on the right with `shrink-0`; at 3 columns the title and description truncate more.
 
 ## history 
 

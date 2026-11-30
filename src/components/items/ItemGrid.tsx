@@ -2,7 +2,8 @@ import ItemCard from "@/components/dashboard/ItemCard";
 import { getItemTypeLabel, type ItemTypeName } from "@/lib/constants/item-types";
 import { getItemsByType } from "@/lib/db/items";
 
-const GRID_CLASS = "grid gap-3 md:grid-cols-2";
+// 3 columns from xl: at lg the sidebar leaves too little width for 3 readable cards.
+const GRID_CLASS = "grid gap-3 md:grid-cols-2 xl:grid-cols-3";
 
 interface ItemGridProps {
   typeName: ItemTypeName;
