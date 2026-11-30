@@ -1,17 +1,33 @@
-# Current Feature 
-<!-- Feature Name and Short Description-->
+# Current Feature: Item Drawer — Edit Mode
 
+Per `context/features/item-drawer-edit-spec.md`. Clicking Edit (pencil) in the item drawer's action bar switches the same open drawer from view mode to inline edit mode.
 
 ## Status 
-<!-- Not Started || In progress || completed-->
+
+In Progress
 
 ## Goals 
 
-<!-- Golas and requirements -->
+- Edit button switches the drawer to edit mode; the action bar is replaced by Save and Cancel
+- Cancel discards changes and returns to view mode
+- Save persists via a server action, returns to view mode and refreshes the drawer with the returned data
+- Toast on save success or error
+- Editable for all types: Title (required text input), Description (textarea), Tags (comma-separated input → array on save)
+- Type-specific fields: Content textarea (snippet, prompt, command, note), Language input (snippet, command), URL input (link)
+- Display-only in edit mode: item type, collections, created/updated dates
+- Zod schema for the update payload: `title` trimmed non-empty; `description`, `content`, `language` string or null (optional); `url` valid URL or null (optional); `tags` array of trimmed non-empty strings
+- `updateItem(itemId, data)` server action in `src/actions/items.ts`: Zod validation, session via `auth()`, ownership check, `{ success, data, error }` with Zod errors returned so the client can show them
+- `updateItem` query in `src/lib/db/items.ts`: disconnect all existing tags, connect-or-create the new ones, return the updated `ItemDetail`
+- After save, `router.refresh()` so the card lists reflect the changes
 
 ## Notes 
 
-<!-- Any Extra Notes-->
+- No form library — controlled inputs with local state
+- Client-side guard only: Save disabled when the title is empty; the server-side Zod schema is the source of truth
+- Content stays a plain textarea (code editor comes later)
+- Collections are managed separately (not in this feature)
+- No toast library is installed yet (auth flows use `FormAlert`); a toast component will be needed for this spec
+- Pages, the drawer API and data helpers currently use the demo user (`DEMO_USER_EMAIL`) while requiring a session — the ownership check needs to stay consistent with that
 
 ## history 
 

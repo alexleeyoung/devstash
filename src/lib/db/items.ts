@@ -8,6 +8,7 @@ import {
 } from "@/lib/constants/item-types";
 import { DEMO_USER_EMAIL } from "@/lib/db/demo-user";
 import { prisma } from "@/lib/prisma";
+import { getEditableItemFields, type UpdateItemData } from "@/lib/validations/items";
 
 const RECENT_ITEMS_LIMIT = 10;
 
@@ -121,18 +122,9 @@ const ITEM_DETAIL_SELECT = {
   },
 } as const satisfies Prisma.ItemSelect;
 
-// Scoped to the owner's email, so another user's item id returns null.
-export async function getItemDetail(
-  id: string,
-  email = DEMO_USER_EMAIL,
-): Promise<ItemDetail | null> {
-  const item = await prisma.item.findFirst({
-    where: { id, user: { email } },
-    select: ITEM_DETAIL_SELECT,
-  });
-  if (!item) return null;
+type ItemDetailRow = Prisma.ItemGetPayload<{ select: typeof ITEM_DETAIL_SELECT }>;
 
-  const { collections, ...rest } = item;
+function toDetail({ collections, ...rest }: ItemDetailRow): ItemDetail | null {
   const summary = toSummary(rest);
   if (!summary) return null;
   return {
@@ -145,6 +137,54 @@ export async function getItemDetail(
     createdAt: rest.createdAt,
     collections: collections.map(({ collection }) => collection),
   };
+}
+
+// Scoped to the owner's email, so another user's item id returns null.
+export async function getItemDetail(
+  id: string,
+  email = DEMO_USER_EMAIL,
+): Promise<ItemDetail | null> {
+  const item = await prisma.item.findFirst({
+    where: { id, user: { email } },
+    select: ITEM_DETAIL_SELECT,
+  });
+  return item ? toDetail(item) : null;
+}
+
+// Updates the owner's item and returns it; null when it isn't theirs (or doesn't exist).
+// Only the type-specific fields the item's type can edit are written.
+export async function updateItem(
+  id: string,
+  data: UpdateItemData,
+  email = DEMO_USER_EMAIL,
+): Promise<ItemDetail | null> {
+  const where = { id, user: { email } };
+  const existing = await prisma.item.findFirst({
+    where,
+    select: { itemType: { select: { name: true } } },
+  });
+  if (!existing || !isItemTypeName(existing.itemType.name)) return null;
+
+  const editable = getEditableItemFields(existing.itemType.name);
+  // Tags: clear them first, then connect existing names or create new ones.
+  const [, item] = await prisma.$transaction([
+    prisma.item.update({ where, data: { tags: { set: [] } } }),
+    prisma.item.update({
+      where,
+      data: {
+        title: data.title,
+        description: data.description,
+        ...(editable.content && { content: data.content }),
+        ...(editable.language && { language: data.language }),
+        ...(editable.url && { url: data.url }),
+        tags: {
+          connectOrCreate: data.tags.map((name) => ({ where: { name }, create: { name } })),
+        },
+      },
+      select: ITEM_DETAIL_SELECT,
+    }),
+  ]);
+  return toDetail(item);
 }
 
 // System item types in display order, each with the user's item count

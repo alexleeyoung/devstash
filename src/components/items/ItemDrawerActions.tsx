@@ -8,10 +8,15 @@ import type { ItemDetailData } from "@/hooks/use-item-detail";
 import { cn } from "@/lib/utils";
 
 const COPIED_RESET_MS = 2000;
-// Favorite, Pin, Edit and Delete get wired up in their own features.
+// Favorite, Pin and Delete get wired up in their own features.
 const COMING_SOON = "Coming soon";
 
-export default function ItemDrawerActions({ item }: { item: ItemDetailData }) {
+interface ItemDrawerActionsProps {
+  item: ItemDetailData;
+  onEdit: () => void;
+}
+
+export default function ItemDrawerActions({ item, onEdit }: ItemDrawerActionsProps) {
   const [copied, setCopied] = useState(false);
   const copyText = item.url ?? item.content;
 
@@ -47,7 +52,7 @@ export default function ItemDrawerActions({ item }: { item: ItemDetailData }) {
       </Button>
 
       <div className="ml-auto flex items-center gap-1">
-        <Button variant="ghost" disabled title={COMING_SOON}>
+        <Button variant="ghost" onClick={onEdit}>
           <Pencil />
           Edit
         </Button>
