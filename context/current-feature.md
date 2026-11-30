@@ -1,17 +1,33 @@
-# Current Feature 
+# Current Feature: Item Create
 <!-- Feature Name and Short Description-->
-
+Add new items via a modal dialog that opens from the "New Item" button in the top bar. Spec: `context/features/item-create-spec.md`.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
+- "New Item" button in `TopBar` opens a shadcn Dialog
+- Type selector: a row of type buttons (icon + type color, like the sidebar) for snippet, prompt, command, note, link (no file / image) — chosen over a dropdown
+- Fields shown based on the selected type:
+  - All types: title (required), description, tags
+  - snippet / command: content, language
+  - prompt / note: content
+  - link: URL (required)
+- Server action `createItem` (`src/actions/items.ts`) with Zod validation
+- Query function `createItem` in `src/lib/db/items.ts`
+- On success: toast, close the modal and refresh
 
 ## Notes 
 
 <!-- Any Extra Notes-->
+- Reuse from Item Drawer Edit Mode: `updateItemSchema` rules, `parseTags`, `getEditableItemFields` (`src/lib/validations/items.ts`), and the `Field` pattern in `ItemEditForm.tsx`.
+- `TopBar` is a server component: the button + dialog need a small client component.
+- The DB helper must set `contentType` (`TEXT` for text types, `URL` for link), look up the system `ItemType` by name, and connect-or-create tags.
+- Like edit/delete, the action requires a session but writes to the demo user (`DEMO_USER_EMAIL`) so the item shows on the dashboard/sidebar.
+- Dialog isn't installed yet (add via shadcn CLI, base-ui). No Select component either.
 
 ## history 
 

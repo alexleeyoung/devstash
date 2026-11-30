@@ -1,6 +1,6 @@
-import { Layers, Plus, Search } from "lucide-react";
+import { Layers, Search } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import NewItemDialog from "@/components/items/NewItemDialog";
 import { Input } from "@/components/ui/input";
 import SidebarToggle from "@/components/layout/SidebarToggle";
 
@@ -28,10 +28,7 @@ export default function TopBar() {
         </kbd>
       </div>
 
-      <Button className="ml-auto" size="lg">
-        <Plus />
-        New Item
-      </Button>
+      <NewItemDialog />
     </header>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save, X } from "lucide-react";
 import { toast } from "sonner";
@@ -10,9 +10,9 @@ import {
   ItemDrawerHeader,
   ItemMetaSections,
 } from "@/components/items/ItemDrawerSections";
+import Field from "@/components/items/ItemFormField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { ItemDetailData } from "@/hooks/use-item-detail";
 import type { FieldErrors } from "@/lib/validations/auth";
@@ -42,47 +42,6 @@ function toDraft(item: ItemDetailData): Draft {
     url: item.url ?? "",
     tags: item.tags.join(", "),
   };
-}
-
-// Props wiring an input or textarea to its label and message.
-interface ControlProps {
-  id: string;
-  "aria-invalid"?: true;
-  "aria-describedby"?: string;
-}
-
-interface FieldProps {
-  label: string;
-  error?: string;
-  hint?: string;
-  children: (control: ControlProps) => ReactNode;
-}
-
-function Field({ label, error, hint, children }: FieldProps) {
-  const id = useId();
-  const control: ControlProps = {
-    id,
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined,
-  };
-
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children(control)}
-      {error ? (
-        <p id={`${id}-error`} className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : (
-        hint && (
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {hint}
-          </p>
-        )
-      )}
-    </div>
-  );
 }
 
 // Edit mode of the item drawer: controlled inputs, saved through the updateItem action.

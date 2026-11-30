@@ -76,3 +76,25 @@ export const updateItemSchema = z.object({
 
 export type UpdateItemInput = z.input<typeof updateItemSchema>;
 export type UpdateItemData = z.output<typeof updateItemSchema>;
+
+// Types that can be created from the New Item dialog (file and image need uploads).
+export const CREATABLE_ITEM_TYPES = [
+  "snippet",
+  "prompt",
+  "command",
+  "note",
+  "link",
+] as const satisfies readonly ItemTypeName[];
+
+export type CreatableItemType = (typeof CREATABLE_ITEM_TYPES)[number];
+
+// Same field rules as editing, plus the type; links need a URL.
+export const createItemSchema = updateItemSchema
+  .extend({ type: z.enum(CREATABLE_ITEM_TYPES, { error: "Choose an item type" }) })
+  .refine((data) => data.type !== "link" || data.url !== null, {
+    message: "URL is required",
+    path: ["url"],
+  });
+
+export type CreateItemInput = z.input<typeof createItemSchema>;
+export type CreateItemData = z.output<typeof createItemSchema>;

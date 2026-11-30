@@ -8,7 +8,11 @@ import {
 } from "@/lib/constants/item-types";
 import { DEMO_USER_EMAIL } from "@/lib/db/demo-user";
 import { prisma } from "@/lib/prisma";
-import { getEditableItemFields, type UpdateItemData } from "@/lib/validations/items";
+import {
+  getEditableItemFields,
+  type CreateItemData,
+  type UpdateItemData,
+} from "@/lib/validations/items";
 
 const RECENT_ITEMS_LIMIT = 10;
 
@@ -177,13 +181,51 @@ export async function updateItem(
         ...(editable.content && { content: data.content }),
         ...(editable.language && { language: data.language }),
         ...(editable.url && { url: data.url }),
-        tags: {
-          connectOrCreate: data.tags.map((name) => ({ where: { name }, create: { name } })),
-        },
+        tags: connectTags(data.tags),
       },
       select: ITEM_DETAIL_SELECT,
     }),
   ]);
+  return toDetail(item);
+}
+
+// Connects existing tags by name and creates the missing ones.
+function connectTags(names: string[]) {
+  return {
+    connectOrCreate: names.map((name) => ({ where: { name }, create: { name } })),
+  };
+}
+
+// Creates an item for the owner and returns it; null when the user or the
+// system type doesn't exist. Fields the type doesn't use are stored as null.
+export async function createItem(
+  data: CreateItemData,
+  email = DEMO_USER_EMAIL,
+): Promise<ItemDetail | null> {
+  const [user, itemType] = await Promise.all([
+    prisma.user.findUnique({ where: { email }, select: { id: true } }),
+    prisma.itemType.findFirst({
+      where: { name: data.type, isSystem: true },
+      select: { id: true },
+    }),
+  ]);
+  if (!user || !itemType) return null;
+
+  const fields = getEditableItemFields(data.type);
+  const item = await prisma.item.create({
+    data: {
+      title: data.title,
+      description: data.description,
+      contentType: fields.url ? "URL" : "TEXT",
+      content: fields.content ? data.content : null,
+      language: fields.language ? data.language : null,
+      url: fields.url ? data.url : null,
+      userId: user.id,
+      itemTypeId: itemType.id,
+      tags: connectTags(data.tags),
+    },
+    select: ITEM_DETAIL_SELECT,
+  });
   return toDetail(item);
 }
 
