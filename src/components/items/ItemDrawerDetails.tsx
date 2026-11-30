@@ -42,7 +42,12 @@ function ItemContent({ item }: { item: ItemDetailData }) {
 
 // View and edit mode of one opened item. The drawer remounts it on every open,
 // so a saved item and the edit mode don't carry over to the next one.
-export default function ItemDrawerDetails({ item: loadedItem }: { item: ItemDetailData }) {
+interface ItemDrawerDetailsProps {
+  item: ItemDetailData;
+  onDeleted: () => void;
+}
+
+export default function ItemDrawerDetails({ item: loadedItem, onDeleted }: ItemDrawerDetailsProps) {
   const [item, setItem] = useState(loadedItem);
   const [editing, setEditing] = useState(false);
 
@@ -63,7 +68,13 @@ export default function ItemDrawerDetails({ item: loadedItem }: { item: ItemDeta
     <div className="flex min-h-0 flex-1 flex-col">
       <ItemDrawerHeader
         item={item}
-        actions={<ItemDrawerActions item={item} onEdit={() => setEditing(true)} />}
+        actions={
+          <ItemDrawerActions
+            item={item}
+            onEdit={() => setEditing(true)}
+            onDeleted={onDeleted}
+          />
+        }
       />
 
       <div className="flex-1 space-y-6 overflow-y-auto p-6">

@@ -1,17 +1,27 @@
-# Current Feature 
-<!-- Feature Name and Short Description-->
-
+# Current Feature: Item Drawer Delete
+Delete an item from the item drawer, with a shadcn/ui confirmation dialog and a success toast.
 
 ## Status 
-<!-- Not Started || In progress || completed-->
+In Progress
 
 ## Goals 
 
-<!-- Golas and requirements -->
+- Enable the Delete (trash) button in `ItemDrawerActions` (currently disabled with "coming soon")
+- Clicking it opens a shadcn/ui `AlertDialog` confirmation (existing `src/components/ui/alert-dialog.tsx`) naming the item title, with Cancel and a destructive Delete button
+- New `deleteItem(id, email = DEMO_USER_EMAIL)` in `src/lib/db/items.ts` that deletes only an item owned by that user (other users' ids / unknown ids → not found)
+- New `deleteItem(itemId)` server action in `src/actions/items.ts`: session required, id validated with `itemIdSchema`, try/catch, returns `{ success, data, error }`
+- While deleting, the dialog buttons are disabled (`useTransition`); on success the dialog and drawer close, a sonner success toast shows ("Item deleted"), and `router.refresh()` updates the dashboard, item lists and sidebar counts
+- On failure an error toast shows and the drawer stays open
+- Unit tests for the new server action (Vitest, mocked `@/auth` / Prisma helpers)
+- Lint, unit tests and build pass
 
 ## Notes 
 
-<!-- Any Extra Notes-->
+- Follow the existing `DeleteAccountDialog` pattern (`alert-dialog` + `useTransition`); no typed confirmation needed for items
+- Like edit, the action operates on the demo user's items (pages/drawer still use `DEMO_USER_EMAIL`), but requires a signed-in session
+- Item deletes cascade to `ItemCollection` rows; tags are many-to-many and remain (orphaned tags are not cleaned up)
+- Toaster (sonner) is already mounted in the root layout
+- Delete is only available in view mode (the action bar is replaced by Save / Cancel in edit mode)
 
 ## history 
 

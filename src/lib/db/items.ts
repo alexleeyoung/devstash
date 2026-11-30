@@ -187,6 +187,13 @@ export async function updateItem(
   return toDetail(item);
 }
 
+// Deletes the owner's item; false when it isn't theirs (or doesn't exist).
+// Collection memberships and tag links are removed by the database cascades.
+export async function deleteItem(id: string, email = DEMO_USER_EMAIL): Promise<boolean> {
+  const { count } = await prisma.item.deleteMany({ where: { id, user: { email } } });
+  return count > 0;
+}
+
 // System item types in display order, each with the user's item count
 // (types with no items are included with a count of 0).
 export async function getItemTypesWithCounts(

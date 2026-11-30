@@ -20,7 +20,11 @@ export default function ItemDrawer({ request, open, onOpenChange }: ItemDrawerPr
         className="w-full gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl"
       >
         {state.status === "success" && request ? (
-          <ItemDrawerDetails key={request.requestId} item={state.item} />
+          <ItemDrawerDetails
+            key={request.requestId}
+            item={state.item}
+            onDeleted={() => onOpenChange(false)}
+          />
         ) : state.status === "error" ? (
           <div className="p-6">
             <SheetTitle>Item unavailable</SheetTitle>

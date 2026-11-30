@@ -1,22 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Pencil, Pin, Star, Trash2 } from "lucide-react";
+import { Check, Copy, Pencil, Pin, Star } from "lucide-react";
 
+import DeleteItemDialog from "@/components/items/DeleteItemDialog";
 import { Button } from "@/components/ui/button";
 import type { ItemDetailData } from "@/hooks/use-item-detail";
 import { cn } from "@/lib/utils";
 
 const COPIED_RESET_MS = 2000;
-// Favorite, Pin and Delete get wired up in their own features.
+// Favorite and Pin get wired up in their own features.
 const COMING_SOON = "Coming soon";
 
 interface ItemDrawerActionsProps {
   item: ItemDetailData;
   onEdit: () => void;
+  onDeleted: () => void;
 }
 
-export default function ItemDrawerActions({ item, onEdit }: ItemDrawerActionsProps) {
+export default function ItemDrawerActions({ item, onEdit, onDeleted }: ItemDrawerActionsProps) {
   const [copied, setCopied] = useState(false);
   const copyText = item.url ?? item.content;
 
@@ -56,16 +58,7 @@ export default function ItemDrawerActions({ item, onEdit }: ItemDrawerActionsPro
           <Pencil />
           Edit
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          disabled
-          title={COMING_SOON}
-          aria-label="Delete"
-          className="text-destructive"
-        >
-          <Trash2 />
-        </Button>
+        <DeleteItemDialog itemId={item.id} itemTitle={item.title} onDeleted={onDeleted} />
       </div>
     </div>
   );
