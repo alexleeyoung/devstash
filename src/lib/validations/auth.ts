@@ -1,10 +1,17 @@
 import { z } from "zod";
 
+// 254 characters is the longest address SMTP allows.
 const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
+  .max(254, "Email must be at most 254 characters")
   .pipe(z.email("Enter a valid email address"));
+
+// bcrypt ignores bytes past 72, so no password field accepts more.
+const PASSWORD_MAX = 72;
+const PASSWORD_MAX_MESSAGE = `Password must be at most ${PASSWORD_MAX} characters`;
+const passwordInputSchema = z.string().max(PASSWORD_MAX, PASSWORD_MAX_MESSAGE);
 
 export type FieldErrors = Partial<Record<string, string>>;
 
@@ -24,14 +31,10 @@ export const emailOnlySchema = z.object({ email: emailSchema });
 
 export const signInSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, "Password is required"),
+  password: passwordInputSchema.min(1, "Password is required"),
 });
 
-// bcrypt ignores bytes past 72, so longer passwords are rejected.
-const newPasswordSchema = z
-  .string()
-  .min(8, "Password must be at least 8 characters")
-  .max(72, "Password must be at most 72 characters");
+const newPasswordSchema = passwordInputSchema.min(8, "Password must be at least 8 characters");
 
 const passwordsMatch = {
   check: (data: { password: string; confirmPassword: string }) =>
@@ -44,22 +47,30 @@ export const registerSchema = z
     name: z.string().trim().min(1, "Name is required").max(100),
     email: emailSchema,
     password: newPasswordSchema,
-    confirmPassword: z.string(),
+    confirmPassword: passwordInputSchema,
   })
   .refine(passwordsMatch.check, passwordsMatch.params);
 
 export const changePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, "Current password is required"),
+    currentPassword: passwordInputSchema.min(1, "Current password is required"),
     password: newPasswordSchema,
-    confirmPassword: z.string(),
+    confirmPassword: passwordInputSchema,
   })
   .refine(passwordsMatch.check, passwordsMatch.params);
 
 export const resetPasswordSchema = z
   .object({
-    token: z.string().min(1, "This reset link is invalid"),
+    // Tokens are 43 characters (32 random bytes, base64url).
+    token: z.string().min(1, "This reset link is invalid").max(128, "This reset link is invalid"),
     password: newPasswordSchema,
-    confirmPassword: z.string(),
+    confirmPassword: passwordInputSchema,
   })
   .refine(passwordsMatch.check, passwordsMatch.params);
+
+// Word the user must type to confirm deleting their account.
+export const DELETE_CONFIRMATION = "delete";
+
+export const deleteAccountSchema = z.object({
+  confirmation: z.string().trim().max(32).pipe(z.literal(DELETE_CONFIRMATION)),
+});

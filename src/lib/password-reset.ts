@@ -93,7 +93,11 @@ export async function resetPasswordWithToken(
   }
 
   const [updated] = await prisma.$transaction([
-    prisma.user.updateMany({ where: { email: record.email }, data: { password: passwordHash } }),
+    // Bumping sessionVersion signs out every existing session.
+    prisma.user.updateMany({
+      where: { email: record.email },
+      data: { password: passwordHash, sessionVersion: { increment: 1 } },
+    }),
     // Opening the emailed link proves the user owns the address.
     prisma.user.updateMany({
       where: { email: record.email, emailVerified: null },

@@ -14,7 +14,7 @@ class EmailNotVerified extends CredentialsSignin {
   code = EMAIL_NOT_VERIFIED;
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
@@ -50,6 +50,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
+    // Rejects tokens issued before the last password change (or for deleted users),
+    // and refreshes the version on sign-in and on unstable_update().
+    async jwt({ token, trigger }) {
+      if (!token.sub) {
+        return token;
+      }
+      const user = await prisma.user.findUnique({
+        where: { id: token.sub },
+        select: { sessionVersion: true },
+      });
+      if (!user) {
+        return null;
+      }
+      if (trigger === "signIn" || trigger === "signUp" || trigger === "update") {
+        return { ...token, sessionVersion: user.sessionVersion };
+      }
+      // Tokens issued before this check existed have no version and count as 0.
+      return (token.sessionVersion ?? 0) === user.sessionVersion ? token : null;
+    },
     session({ session, token }) {
       if (token.sub) {
         session.user.id = token.sub;

@@ -7,3 +7,10 @@ declare module "next-auth" {
     } & DefaultSession["user"];
   }
 }
+
+declare module "next-auth/jwt" {
+  interface JWT {
+    // Matches User.sessionVersion when the token was issued or last updated.
+    sessionVersion?: number;
+  }
+}
