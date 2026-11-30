@@ -83,6 +83,19 @@ export async function getRecentItems(
   return items.flatMap((item) => toSummary(item) ?? []);
 }
 
+export async function getItemsByType(
+  typeName: ItemTypeName,
+  email = DEMO_USER_EMAIL,
+): Promise<ItemSummary[]> {
+  await connection();
+  const items = await prisma.item.findMany({
+    where: { user: { email }, itemType: { name: typeName, isSystem: true } },
+    orderBy: { updatedAt: "desc" },
+    select: ITEM_SUMMARY_SELECT,
+  });
+  return items.flatMap((item) => toSummary(item) ?? []);
+}
+
 // System item types in display order, each with the user's item count
 // (types with no items are included with a count of 0).
 export async function getItemTypesWithCounts(

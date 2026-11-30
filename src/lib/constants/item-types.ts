@@ -38,6 +38,16 @@ export function getItemTypeLabel(name: ItemTypeName) {
   return `${name[0].toUpperCase()}${name.slice(1)}s`;
 }
 
+// "snippet" -> "snippets", the `/items/[type]` URL segment.
+export function getItemTypeSlug(name: ItemTypeName) {
+  return `${name}s`;
+}
+
+// "snippets" -> "snippet"; null for anything that isn't a system type's slug.
+export function getItemTypeFromSlug(slug: string): ItemTypeName | null {
+  return ITEM_TYPE_NAMES.find((name) => getItemTypeSlug(name) === slug) ?? null;
+}
+
 export const ITEM_TYPE_ICONS: Record<ItemTypeName, LucideIcon> = {
   snippet: Code,
   prompt: Sparkles,

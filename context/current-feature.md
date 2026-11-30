@@ -1,17 +1,29 @@
-# Current Feature 
+# Current Feature: Items List View
 <!-- Feature Name and Short Description-->
-
+Dynamic items listing page at `/items/[type]` that displays type-filtered items.
 
 ## Status 
 <!-- Not Started || In progress || completed-->
+In Progress
 
 ## Goals 
 
 <!-- Golas and requirements -->
+- Create dynamic route `/items/[type]` (e.g. `/items/snippets`, `/items/notes`)
+- Fetch and display items filtered by type
+- Responsive grid of `ItemCard` components
+- Two columns on medium screens and up
+- Each card has a left border colored by its item type
+- Follow existing codebase patterns
 
 ## Notes 
 
 <!-- Any Extra Notes-->
+- Spec: `context/features/item-list-view-spec.md`.
+- The sidebar Types rows already link to the plural `/items/{type}s`, so the `[type]` param is plural and must map back to a system type name (unknown types → not found).
+- Reuse the existing `ItemCard` / `ItemSummary` (it already draws the type-colored left border) and the data-helper patterns in `src/lib/db/items.ts` (`ITEM_SUMMARY_SELECT`, `isItemTypeName`, `await connection()`).
+- Should render inside the shared `AppShell` (top bar + sidebar) and be protected by the proxy like `/dashboard` and `/profile`.
+- Data scoping: the dashboard and sidebar still use the demo user while the profile uses the session user — decide which this page uses.
 
 ## history 
 

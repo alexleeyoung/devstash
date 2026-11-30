@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Folder, Layers } from "lucide-react";
 
 import { auth } from "@/auth";
@@ -40,6 +41,8 @@ function Section({ title, description, children }: SectionProps) {
 }
 
 export default async function ProfileContent() {
+  // auth() reads new Date() internally; only run it for a real request, not a prefetch prerender.
+  await connection();
   const session = await auth();
   const profile = session?.user?.id ? await getUserProfile(session.user.id) : null;
   // The JWT can outlive the user row (e.g. account deleted elsewhere).

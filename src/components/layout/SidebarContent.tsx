@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight, ChevronDown, Folder, Star } from "lucide-react";
 
 import { auth } from "@/auth";
@@ -7,6 +8,7 @@ import UserMenu from "@/components/layout/UserMenu";
 import { Badge } from "@/components/ui/badge";
 import {
   getItemTypeLabel,
+  getItemTypeSlug,
   ITEM_TYPE_BG_COLORS,
   ITEM_TYPE_ICONS,
   ITEM_TYPE_TEXT_COLORS,
@@ -52,7 +54,7 @@ async function TypesList() {
         const Icon = ITEM_TYPE_ICONS[name];
         return (
           <li key={id}>
-            <Link href={`/items/${name}s`} className={rowClass}>
+            <Link href={`/items/${getItemTypeSlug(name)}`} className={rowClass}>
               <Icon className={cn("size-4", ITEM_TYPE_TEXT_COLORS[name])} />
               <span className="flex flex-1 items-center gap-2">
                 {getItemTypeLabel(name)}
@@ -144,6 +146,8 @@ async function CollectionsList() {
 }
 
 async function UserArea() {
+  // auth() reads new Date() internally; only run it for a real request, not a prefetch prerender.
+  await connection();
   const session = await auth();
   const user = session?.user;
   if (!user) {
